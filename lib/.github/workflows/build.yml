@@ -1,0 +1,31 @@
+name: APK Derle
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Android projesini olustur ve derle
+        run: |
+          flutter create --project-name erbaa_ram_mobil --org com.erbaaram --platforms android /tmp/proj
+          cp pubspec.yaml /tmp/proj/pubspec.yaml
+          cp lib/main.dart /tmp/proj/lib/main.dart
+          cd /tmp/proj
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
+          sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n</manifest>#' $M
+          flutter pub get
+          flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: erbaa-ram-mobil-apk
+          path: /tmp/proj/build/app/outputs/flutter-apk/app-release.apk
