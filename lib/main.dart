@@ -193,19 +193,59 @@ class FaqTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final img = item['image'] as String?;
+    final answer = item['answer'] as String? ?? '';
+    final title = item['question'] as String? ?? '';
     return Card(
       child: ExpansionTile(
-        title: Text(item['question'] ?? ''),
+        title: Text(title),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(item['answer'] ?? ''),
+          if (answer.isNotEmpty) Text(answer),
           if (img != null && img.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Image.network(img,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            GestureDetector(
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => ImageViewer(url: img, title: title))),
+              child: Image.network(
+                img,
+                loadingBuilder: (c, child, p) => p == null
+                    ? child
+                    : const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(child: CircularProgressIndicator())),
+                errorBuilder: (_, __, ___) =>
+                    const Text('Görsel yüklenemedi'),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text('Büyütmek için görsele dokunun',
+                style: TextStyle(fontSize: 12, color: Colors.grey)),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class ImageViewer extends StatelessWidget {
+  final String url;
+  final String title;
+  const ImageViewer({super.key, required this.url, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(title: Text(title, style: const TextStyle(fontSize: 16))),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 1,
+          maxScale: 5,
+          child: Image.network(url),
+        ),
       ),
     );
   }
