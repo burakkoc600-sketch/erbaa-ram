@@ -1,5 +1,5 @@
 name: erbaa_ram_mobil
-description: Erbaa RAM Mobil - haber ve bülten uygulaması
+description: Erbaa RAM Mobil - duyuru ve sıkça sorulan sorular uygulaması
 publish_to: none
 version: 1.0.0+1
 
@@ -11,6 +11,17 @@ dependencies:
     sdk: flutter
   http: ^1.2.0
   url_launcher: ^6.2.0
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "icon.png"
+  adaptive_icon_background: "#4A78BA"
+  adaptive_icon_foreground: "icon.png"
+  adaptive_icon_foreground_inset: 16
 
 flutter:
   uses-material-design: true
