@@ -1,0 +1,19 @@
+{
+  "news": [
+    {
+      "title": "Örnek haber başlığı",
+      "date": "2026-12-08",
+      "summary": "Kısa özet burada görünür.",
+      "content": "Haberin tam metni burada görünür.",
+      "image": "",
+      "url": ""
+    }
+  ],
+  "bulletins": [
+    {
+      "title": "Aralık 2026 Bülteni",
+      "date": "2026-12-01",
+      "pdf": ""
+    }
+  ]
+}
