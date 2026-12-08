@@ -10,10 +10,11 @@
     }
   ],
   "faq": [
-    {
-      "question": "Örnek soru nedir?",
-      "answer": "Cevap burada görünür.",
-      "image": ""
-    }
+    { "question": "Yönlendirme Formu Doldurulurken Yapılan Beş Hata", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/1-bes-hata.jpg" },
+    { "question": "RAM Randevusu Nasıl Alınır?", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/2-ram-randevu.jpg" },
+    { "question": "Okul Öncesi Uzatma Nasıl Yapılır?", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/3-okul-oncesi-uzatma.jpg" },
+    { "question": "Evde İnce Motor Becerisi Etkinlikleri", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/4-ince-motor.jpg" },
+    { "question": "ÇÖZGER ile RAM Raporu Arasındaki Farklar", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/5-cozger-ram-farki.jpg" },
+    { "question": "MEBBİS Üzerinden e-Rehberlik Yönlendirme Formları", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/6-mebbis-erehberlik.jpg" }
   ]
 }
