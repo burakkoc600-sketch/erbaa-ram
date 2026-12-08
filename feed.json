@@ -1,19 +1,19 @@
 {
-  "news": [
+  "announcements": [
     {
-      "title": "Örnek haber başlığı",
+      "title": "Örnek duyuru başlığı",
       "date": "2026-12-08",
       "summary": "Kısa özet burada görünür.",
-      "content": "Haberin tam metni burada görünür.",
+      "content": "Duyurunun tam metni burada görünür.",
       "image": "",
       "url": ""
     }
   ],
-  "bulletins": [
+  "faq": [
     {
-      "title": "Aralık 2026 Bülteni",
-      "date": "2026-12-01",
-      "pdf": ""
+      "question": "Örnek soru nedir?",
+      "answer": "Cevap burada görünür.",
+      "image": ""
     }
   ]
 }
