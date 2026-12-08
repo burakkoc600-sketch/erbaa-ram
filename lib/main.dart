@@ -6,6 +6,12 @@ import 'package:url_launcher/url_launcher.dart';
 // Haber ve bültenlerin okunacağı JSON adresi (kendi adresinizle değiştirin).
 const String kFeedUrl = 'https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/feed.json';
 
+// RAM logosundan alınan renkler
+const Color kNavy = Color(0xFF103F63);
+const Color kSteel = Color(0xFF526E82);
+const Color kOlive = Color(0xFF777264);
+const Color kBg = Color(0xFFF2F5F7);
+
 void main() => runApp(const RamApp());
 
 class RamApp extends StatelessWidget {
@@ -15,7 +21,9 @@ class RamApp extends StatelessWidget {
         title: 'Erbaa RAM Mobil',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          colorSchemeSeed: const Color(0xFF1565C0),
+          colorScheme: ColorScheme.fromSeed(seedColor: kNavy)
+              .copyWith(primary: kNavy, secondary: kOlive),
+          scaffoldBackgroundColor: kBg,
           useMaterial3: true,
         ),
         home: const SplashPage(),
@@ -80,7 +88,15 @@ class _HomePageState extends State<HomePage> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Erbaa RAM Mobil'),
-          bottom: const TabBar(tabs: [
+          backgroundColor: kNavy,
+          foregroundColor: Colors.white,
+          centerTitle: true,
+          bottom: const TabBar(
+              labelColor: Colors.white,
+              unselectedLabelColor: Colors.white70,
+              indicatorColor: Color(0xFFD8D2B8),
+              indicatorWeight: 3,
+              tabs: [
             Tab(icon: Icon(Icons.campaign), text: 'Duyurular'),
             Tab(icon: Icon(Icons.help_outline), text: 'Sıkça Sorulan Sorular'),
           ]),
@@ -139,6 +155,8 @@ class _NewsCardState extends State<NewsCard> {
     final body = (item['content'] ?? item['summary'] ?? '') as String;
     final hasImg = img != null && img.isNotEmpty;
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
       elevation: 3,
       margin: const EdgeInsets.only(bottom: 16),
       clipBehavior: Clip.antiAlias,
@@ -243,7 +261,7 @@ class _PlaceholderBg extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF6B97D3), Color(0xFF3F6BB0)],
+            colors: [Color(0xFF526E82), Color(0xFF103F63)],
           ),
         ),
         child: Center(
@@ -261,8 +279,14 @@ class FaqTile extends StatelessWidget {
     final answer = item['answer'] as String? ?? '';
     final title = item['question'] as String? ?? '';
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
       child: ExpansionTile(
-        title: Text(title),
+        iconColor: kNavy,
+        collapsedIconColor: kOlive,
+        title: Text(title,
+            style: const TextStyle(
+                fontWeight: FontWeight.w600, color: kNavy)),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -346,7 +370,7 @@ class _SplashPageState extends State<SplashPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF6B97D3), Color(0xFF4A78BA)],
+            colors: [Color(0xFF6C8CA3), Color(0xFF3A6285)],
           ),
         ),
         child: Stack(children: [
