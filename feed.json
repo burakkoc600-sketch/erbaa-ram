@@ -1,27 +1,44 @@
 {
   "announcements": [
     {
-      "title": "Örnek duyuru başlığı",
-      "date": "2026-12-08",
-      "summary": "Kısa özet burada görünür.",
-      "content": "Duyurunun tam metni burada görünür.",
-      "image": "",
+      "title": "Rehberlik ve Özel Eğitim Hizmetleri Bölümlerimizin bilimsel araştırmaları yayımlanmıştır.",
+      "date": "",
+      "summary": "",
+      "content": "Ergenlik Döneminde Akran Zorbalığının Sınıf Risk Haritası Uygulamaları Bağlamında Bütüncül Açıdan İncelenmesi\n\nÖzel Eğitim Okullarında Görev Yapan Özel Eğitim Öğretmenlerinin Mesleki Özyeterlilik Algılarını Çeşitli Demografik Ve Mesleki Değişkenler Açısından İncelenmesi",
+      "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/duyuru1.jpg",
       "url": ""
     }
   ],
   "faq": [
-    { "question": "Yönlendirme Formu Doldurulurken Yapılan Beş Hata", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/1-bes-hata.jpg" },
-    { "question": "RAM Randevusu Nasıl Alınır?", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/2-ram-randevu.jpg" },
-    { "question": "Okul Öncesi Uzatma Nasıl Yapılır?", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/3-okul-oncesi-uzatma.jpg" },
-    { "question": "Evde İnce Motor Becerisi Etkinlikleri", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/4-ince-motor.jpg" },
-    { "question": "ÇÖZGER ile RAM Raporu Arasındaki Farklar", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/5-cozger-ram-farki.jpg" },
-    { "question": "MEBBİS Üzerinden e-Rehberlik Yönlendirme Formları", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/6-mebbis-erehberlik.jpg" }
+    {
+      "question": "Yönlendirme Formu Doldurulurken Yapılan Beş Hata",
+      "answer": "",
+      "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/1-bes-hata.jpg"
+    },
+    {
+      "question": "RAM Randevusu Nasıl Alınır?",
+      "answer": "",
+      "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/2-ram-randevu.jpg"
+    },
+    {
+      "question": "Okul Öncesi Uzatma Nasıl Yapılır?",
+      "answer": "",
+      "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/3-okul-oncesi-uzatma.jpg"
+    },
+    {
+      "question": "Evde İnce Motor Becerisi Etkinlikleri",
+      "answer": "",
+      "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/4-ince-motor.jpg"
+    },
+    {
+      "question": "ÇÖZGER ile RAM Raporu Arasındaki Farklar",
+      "answer": "",
+      "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/5-cozger-ram-farki.jpg"
+    },
+    {
+      "question": "MEBBİS Üzerinden e-Rehberlik Yönlendirme Formları",
+      "answer": "",
+      "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/6-mebbis-erehberlik.jpg"
+    }
   ]
-}
-{
-  "title": "Duyuru başlığı",
-  "date": "2026-12-08",
-  "content": "Dokununca açılacak metin burada.",
-  "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/duyuru1.jpg",
-  "url": ""
 }
