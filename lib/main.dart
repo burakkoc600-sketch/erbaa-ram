@@ -23,7 +23,7 @@ class RamApp extends StatelessWidget {
 }
 
 const _sample = {
-  'news': [
+  'announcements': [
     {
       'title': 'Hoş geldiniz',
       'date': '2026-12-08',
@@ -32,8 +32,8 @@ const _sample = {
           'gerçek haberleriniz burada görünecek.',
     }
   ],
-  'bulletins': [
-    {'title': 'Örnek Bülten - Aralık 2026', 'date': '2026-12-01', 'pdf': ''}
+  'faq': [
+    {'question': 'Örnek soru?', 'answer': 'Örnek cevap burada görünür.', 'image': ''}
   ],
 };
 
@@ -81,8 +81,8 @@ class _HomePageState extends State<HomePage> {
         appBar: AppBar(
           title: const Text('Erbaa RAM Mobil'),
           bottom: const TabBar(tabs: [
-            Tab(icon: Icon(Icons.newspaper), text: 'Haberler'),
-            Tab(icon: Icon(Icons.picture_as_pdf), text: 'Bültenler'),
+            Tab(icon: Icon(Icons.campaign), text: 'Duyurular'),
+            Tab(icon: Icon(Icons.help_outline), text: 'Sıkça Sorulan Sorular'),
           ]),
         ),
         body: FutureBuilder<Map<String, dynamic>>(
@@ -92,9 +92,9 @@ class _HomePageState extends State<HomePage> {
               return const Center(child: CircularProgressIndicator());
             }
             final data = snap.data ?? _sample;
-            final news = List<Map<String, dynamic>>.from(data['news'] ?? []);
-            final bulletins =
-                List<Map<String, dynamic>>.from(data['bulletins'] ?? []);
+            final news = List<Map<String, dynamic>>.from(
+                data['announcements'] ?? data['news'] ?? []);
+            final faq = List<Map<String, dynamic>>.from(data['faq'] ?? []);
             return TabBarView(children: [
               RefreshIndicator(
                 onRefresh: _refresh,
@@ -108,20 +108,8 @@ class _HomePageState extends State<HomePage> {
                 onRefresh: _refresh,
                 child: ListView.builder(
                   padding: const EdgeInsets.all(12),
-                  itemCount: bulletins.length,
-                  itemBuilder: (c, i) {
-                    final b = bulletins[i];
-                    return Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.picture_as_pdf,
-                            color: Colors.red),
-                        title: Text(b['title'] ?? ''),
-                        subtitle: Text(b['date'] ?? ''),
-                        trailing: const Icon(Icons.open_in_new),
-                        onTap: () => openUrl(c, b['pdf']),
-                      ),
-                    );
-                  },
+                  itemCount: faq.length,
+                  itemBuilder: (c, i) => FaqTile(item: faq[i]),
                 ),
               ),
             ]);
@@ -179,7 +167,7 @@ class NewsDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = item['url'] as String?;
     return Scaffold(
-      appBar: AppBar(title: const Text('Haber')),
+      appBar: AppBar(title: const Text('Duyuru')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(item['title'] ?? '',
             style: Theme.of(context).textTheme.headlineSmall),
@@ -194,6 +182,31 @@ class NewsDetail extends StatelessWidget {
               child: const Text('Haberin devamı')),
         ],
       ]),
+    );
+  }
+}
+
+class FaqTile extends StatelessWidget {
+  final Map<String, dynamic> item;
+  const FaqTile({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final img = item['image'] as String?;
+    return Card(
+      child: ExpansionTile(
+        title: Text(item['question'] ?? ''),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(item['answer'] ?? ''),
+          if (img != null && img.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Image.network(img,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          ],
+        ],
+      ),
     );
   }
 }
