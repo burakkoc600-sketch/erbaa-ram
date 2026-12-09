@@ -58,5 +58,7 @@
     }
   ],
   "faq_rehberlik": []
-}
+}"faq_rehberlik": [
+  { "question": "Siber Zorbalık", "answer": "", "image": "images/7-siber-zorbalik.jpg" }
+]
 
