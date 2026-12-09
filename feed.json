@@ -25,7 +25,7 @@
       "url": ""
     }
   ],
-  "faq": [
+  "faq_ozel_egitim": [
     {
       "question": "Yönlendirme Formu Doldurulurken Yapılan Beş Hata",
       "answer": "",
@@ -56,5 +56,6 @@
       "answer": "",
       "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/6-mebbis-erehberlik.jpg"
     }
-  ]
+  ],
+  "faq_rehberlik": []
 }
