@@ -16,6 +16,8 @@ const Color kNavy = Color(0xFF103F63);
 const Color kSteel = Color(0xFF526E82);
 const Color kOlive = Color(0xFF777264);
 const Color kBg = Color(0xFFF2F5F7);
+const Color kTeal = Color(0xFF1E88A8);
+const Color kGold = Color(0xFFE2B04A);
 
 final _logoBytes = base64Decode(_logoB64);
 
@@ -29,7 +31,7 @@ class RamApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: kNavy)
-              .copyWith(primary: kNavy, secondary: kOlive),
+              .copyWith(primary: kNavy, secondary: kTeal),
           scaffoldBackgroundColor: kBg,
           useMaterial3: true,
         ),
@@ -96,7 +98,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           toolbarHeight: 68,
@@ -111,7 +113,7 @@ class _HomePageState extends State<HomePage> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF0C3150), Color(0xFF1B5580)],
+                colors: [Color(0xFF0B2F4E), Color(0xFF1F6A94)],
               ),
             ),
           ),
@@ -153,11 +155,14 @@ class _HomePageState extends State<HomePage> {
           bottom: const TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white70,
-              indicatorColor: Color(0xFFD8D2B8),
-              indicatorWeight: 3,
+              indicatorColor: kGold,
+              indicatorWeight: 3.5,
+              labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              unselectedLabelStyle: TextStyle(fontSize: 13),
               tabs: [
             Tab(icon: Icon(Icons.campaign), text: 'Duyurular'),
-            Tab(icon: Icon(Icons.help_outline), text: 'Sıkça Sorulan Sorular'),
+            Tab(icon: Icon(Icons.accessibility_new), text: 'Özel Eğitim'),
+            Tab(icon: Icon(Icons.psychology), text: 'Rehberlik'),
           ]),
         ),
         bottomNavigationBar: SafeArea(
@@ -176,6 +181,7 @@ class _HomePageState extends State<HomePage> {
               SizedBox(
                 width: 72,
                 child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: kTeal),
                   onPressed: () => openUrl(context, 'tel:03567156625'),
                   child: const Icon(Icons.phone),
                 ),
@@ -183,7 +189,8 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: kSteel),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: kGold, foregroundColor: kNavy),
                   onPressed: () =>
                       openUrl(context, 'https://ramdevu.meb.gov.tr/'),
                   icon: const Icon(Icons.event_available),
@@ -203,7 +210,10 @@ class _HomePageState extends State<HomePage> {
             final data = snap.data ?? _sample;
             final news = List<Map<String, dynamic>>.from(
                 data['announcements'] ?? data['news'] ?? []);
-            final faq = List<Map<String, dynamic>>.from(data['faq'] ?? []);
+            final ozel = List<Map<String, dynamic>>.from(
+                data['faq_ozel_egitim'] ?? data['faq'] ?? []);
+            final reh =
+                List<Map<String, dynamic>>.from(data['faq_rehberlik'] ?? []);
             final err = data['_error'] as String?;
             return Column(children: [
               if (err != null) _ErrorBanner(err),
@@ -212,19 +222,22 @@ class _HomePageState extends State<HomePage> {
               RefreshIndicator(
                 onRefresh: _refresh,
                 child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(12),
                   itemCount: news.length,
                   itemBuilder: (_, i) => NewsCard(item: news[i]),
                 ),
               ),
-              RefreshIndicator(
-                onRefresh: _refresh,
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: faq.length,
-                  itemBuilder: (c, i) => FaqTile(item: faq[i]),
-                ),
-              ),
+              _FaqList(
+                  items: ozel,
+                  onRefresh: _refresh,
+                  accent: kTeal,
+                  icon: Icons.accessibility_new),
+              _FaqList(
+                  items: reh,
+                  onRefresh: _refresh,
+                  accent: kGold,
+                  icon: Icons.psychology),
             ]))
             ]);
           },
@@ -339,6 +352,8 @@ class _NewsCardState extends State<NewsCard> {
                           if (url != null && url.isNotEmpty) ...[
                             const SizedBox(height: 12),
                             FilledButton(
+                                style: FilledButton.styleFrom(
+                                    backgroundColor: kTeal),
                                 onPressed: () => openUrl(context, url),
                                 child: const Text('Devamı')),
                           ],
@@ -360,7 +375,7 @@ class _PlaceholderBg extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF526E82), Color(0xFF103F63)],
+            colors: [Color(0xFF1E88A8), Color(0xFF103F63)],
           ),
         ),
         child: Center(
@@ -370,7 +385,13 @@ class _PlaceholderBg extends StatelessWidget {
 
 class FaqTile extends StatelessWidget {
   final Map<String, dynamic> item;
-  const FaqTile({super.key, required this.item});
+  final Color accent;
+  final IconData icon;
+  const FaqTile(
+      {super.key,
+      required this.item,
+      this.accent = kTeal,
+      this.icon = Icons.help_outline});
 
   @override
   Widget build(BuildContext context) {
@@ -382,8 +403,21 @@ class FaqTile extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       elevation: 3,
       shadowColor: const Color(0x55103F63),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: accent.withAlpha(90)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.only(bottom: 10),
       child: ExpansionTile(
-        iconColor: kNavy,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        leading: CircleAvatar(
+          radius: 17,
+          backgroundColor: accent.withAlpha(40),
+          child: Icon(icon, size: 19, color: accent),
+        ),
+        iconColor: accent,
         collapsedIconColor: kOlive,
         title: Text(title,
             style: const TextStyle(
@@ -697,6 +731,44 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+class _FaqList extends StatelessWidget {
+  final List<Map<String, dynamic>> items;
+  final Future<void> Function() onRefresh;
+  final Color accent;
+  final IconData icon;
+  const _FaqList({
+    required this.items,
+    required this.onRefresh,
+    required this.accent,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: items.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(height: 120),
+                Center(
+                  child: Text('Bu bölüme yakında sorular eklenecek.',
+                      style: TextStyle(color: Colors.black54)),
+                ),
+              ],
+            )
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              itemCount: items.length,
+              itemBuilder: (c, i) =>
+                  FaqTile(item: items[i], accent: accent, icon: icon),
+            ),
+    );
+  }
+}
+
 class _ErrorBanner extends StatelessWidget {
   final String message;
   const _ErrorBanner(this.message);
@@ -741,7 +813,7 @@ class _Backdrop extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFDDE8F0), Color(0xFFF5F8FA), Color(0xFFE4EBF0)],
+              colors: [Color(0xFFD9ECF5), Color(0xFFF6FAFC), Color(0xFFE3F0F4)],
               stops: [0.0, 0.5, 1.0],
             ),
           ),
@@ -749,7 +821,7 @@ class _Backdrop extends StatelessWidget {
       ),
       Positioned(top: -90, right: -70, child: _glow(300, const Color(0xCCFFFFFF))),
       Positioned(
-          bottom: -120, left: -90, child: _glow(340, const Color(0x33526E82))),
+          bottom: -120, left: -90, child: _glow(340, const Color(0x401E88A8))),
       Positioned.fill(child: child),
     ]);
   }
