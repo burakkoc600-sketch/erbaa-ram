@@ -101,6 +101,39 @@ class _HomePageState extends State<HomePage> {
             Tab(icon: Icon(Icons.help_outline), text: 'Sıkça Sorulan Sorular'),
           ]),
         ),
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 8,
+                    offset: Offset(0, -2))
+              ],
+            ),
+            child: Row(children: [
+              SizedBox(
+                width: 72,
+                child: FilledButton(
+                  onPressed: () => openUrl(context, 'tel:03567156625'),
+                  child: const Icon(Icons.phone),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: kSteel),
+                  onPressed: () =>
+                      openUrl(context, 'https://ramdevu.meb.gov.tr/'),
+                  icon: const Icon(Icons.event_available),
+                  label: const Text('RAMDEVU'),
+                ),
+              ),
+            ]),
+          ),
+        ),
         body: FutureBuilder<Map<String, dynamic>>(
           future: _feed,
           builder: (context, snap) {
