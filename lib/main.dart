@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
-// Haber ve bültenlerin okunacağı JSON adresi (kendi adresinizle değiştirin).
-const String kFeedUrl = 'https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/feed.json';
+// İçeriğin okunacağı adresler (sırayla denenir).
+const List<String> kFeedUrls = [
+  'https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/feed.json',
+  'https://burakkoc600-sketch.github.io/erbaa-ram/feed.json',
+  'https://cdn.jsdelivr.net/gh/burakkoc600-sketch/erbaa-ram@main/feed.json',
+];
 
 // RAM logosundan alınan renkler
 const Color kNavy = Color(0xFF103F63);
@@ -48,15 +52,20 @@ const _sample = {
 };
 
 Future<Map<String, dynamic>> loadFeed() async {
-  try {
-    final r = await http
-        .get(Uri.parse(kFeedUrl))
-        .timeout(const Duration(seconds: 10));
-    if (r.statusCode == 200) {
-      return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+  String lastError = '';
+  for (final u in kFeedUrls) {
+    try {
+      final r =
+          await http.get(Uri.parse(u)).timeout(const Duration(seconds: 8));
+      if (r.statusCode == 200) {
+        return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      }
+      lastError = 'Sunucu yanıtı: ${r.statusCode}';
+    } catch (e) {
+      lastError = e.toString();
     }
-  } catch (_) {}
-  return Map<String, dynamic>.from(_sample);
+  }
+  return {..._sample, '_error': lastError};
 }
 
 Future<void> openUrl(BuildContext context, String? url) async {
@@ -194,7 +203,11 @@ class _HomePageState extends State<HomePage> {
             final news = List<Map<String, dynamic>>.from(
                 data['announcements'] ?? data['news'] ?? []);
             final faq = List<Map<String, dynamic>>.from(data['faq'] ?? []);
-            return TabBarView(children: [
+            final err = data['_error'] as String?;
+            return Column(children: [
+              if (err != null) _ErrorBanner(err),
+              Expanded(
+                  child: TabBarView(children: [
               RefreshIndicator(
                 onRefresh: _refresh,
                 child: ListView.builder(
@@ -211,6 +224,7 @@ class _HomePageState extends State<HomePage> {
                   itemBuilder: (c, i) => FaqTile(item: faq[i]),
                 ),
               ),
+            ]))
             ]);
           },
         )),
@@ -531,6 +545,26 @@ class _DotsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ErrorBanner extends StatelessWidget {
+  final String message;
+  const _ErrorBanner(this.message);
+
+  @override
+  Widget build(BuildContext context) {
+    final m = message.length > 160 ? message.substring(0, 160) : message;
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFFFF3CD),
+      padding: const EdgeInsets.all(10),
+      child: Text(
+        'İçerik yüklenemedi, örnek içerik gösteriliyor. '
+        'İnternet bağlantınızı kontrol edin.\n($m)',
+        style: const TextStyle(fontSize: 12, color: Color(0xFF664D03)),
+      ),
+    );
+  }
 }
 
 class _Backdrop extends StatelessWidget {
