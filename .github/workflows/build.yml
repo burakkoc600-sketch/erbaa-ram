@@ -23,15 +23,30 @@ jobs:
           flutter create --project-name erbaa_ram_mobil --org com.erbaaram --platforms android /tmp/proj
           cp pubspec.yaml /tmp/proj/pubspec.yaml
           cp lib/main.dart /tmp/proj/lib/main.dart
-          sed -n "s/^const String _logoB64 = '\(.*\)';$/\1/p" lib/main.dart | base64 -d > /tmp/proj/icon.png
-          ls -l /tmp/proj/icon.png
+
+          python3 -c '
+          import base64, pathlib, re
+          text = pathlib.Path("lib/main.dart").read_text(encoding="utf-8")
+          m = re.search(r"const\s+String\s+_logoB64\s*=\s*[\x27\"](.*?)[\x27\"]\s*;", text, re.S)
+          if m:
+              b64 = re.sub(r"\s+", "", m.group(1))
+              data = base64.b64decode(b64, validate=False)
+              pathlib.Path("/tmp/proj/icon.png").write_bytes(data)
+          '
+          ls -lh /tmp/proj/icon.png
+
           cd /tmp/proj
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$M"
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent></queries>\n</manifest>#' "$M"
           sed -i 's#android:label="[^"]*"#android:label="Erbaa RAM Mobil"#' "$M"
+
           flutter pub get
-          dart run flutter_launcher_icons
+          if [ -s /tmp/proj/icon.png ]; then
+            dart run flutter_launcher_icons
+          else
+            echo "Uyari: icon.png bos, ikon uretimi atlandi."
+          fi
           flutter build apk --release
 
       - uses: actions/upload-artifact@v4
