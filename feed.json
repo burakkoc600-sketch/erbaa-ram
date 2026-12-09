@@ -57,8 +57,11 @@
       "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/6-mebbis-erehberlik.jpg"
     }
   ],
-  "faq_rehberlik": []
-}"faq_rehberlik": [
-  { "question": "Siber Zorbalık", "answer": "", "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/blob/08938f0e7e3cdc36fa0ee9b2e31a1ab703f5eeaa/images/7-siber-zorbalik.jpg" }
-]
-
+  "faq_rehberlik": [
+    {
+      "question": "Siber Zorbalık",
+      "answer": "",
+      "image": "https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/images/7-siber-zorbalik.jpg"
+    }
+  ]
+}
