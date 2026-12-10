@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 // İçeriğin okunacağı adresler (sırayla denenir).
@@ -61,7 +64,11 @@ Future<Map<String, dynamic>> loadFeed() async {
   for (final u in kFeedUrls) {
     try {
       final r =
-          await http.get(Uri.parse(u)).timeout(const Duration(seconds: 8));
+          await http
+          .get(Uri.parse(u).replace(queryParameters: {
+            't': (DateTime.now().millisecondsSinceEpoch ~/ 60000).toString()
+          }))
+          .timeout(const Duration(seconds: 8));
       if (r.statusCode == 200) {
         return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       }
@@ -97,6 +104,18 @@ class _HomePageState extends State<HomePage> {
     await _feed;
   }
 
+  Future<void> _openMod() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(kTokenKey);
+    if (!mounted) return;
+    void onPub(Map<String, dynamic> f) =>
+        setState(() => _feed = Future.value(f));
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => token == null
+            ? ModLogin(onPublished: onPub)
+            : ModPanel(api: GhApi(token), onPublished: onPub)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -110,6 +129,13 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: kNavy,
           foregroundColor: Colors.white,
           centerTitle: true,
+          actions: [
+            IconButton(
+              tooltip: 'Moderatör girişi',
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              onPressed: _openMod,
+            ),
+          ],
           flexibleSpace: const Stack(fit: StackFit.expand, children: [
             DecoratedBox(
               decoration: BoxDecoration(
@@ -849,6 +875,552 @@ class _FaqList extends StatelessWidget {
               itemBuilder: (c, i) =>
                   FaqTile(item: items[i], accent: accent, icon: icon),
             ),
+    );
+  }
+}
+
+// ---------------- Moderatör (yönetici) bölümü ----------------
+const String kGhOwner = 'burakkoc600-sketch';
+const String kGhRepo = 'erbaa-ram';
+const String kGhBranch = 'main';
+const String kTokenKey = 'mod_token';
+
+const Map<String, String> kSections = {
+  'announcements': 'Duyurular',
+  'faq_ozel_egitim': 'Özel Eğitim',
+  'faq_rehberlik': 'Rehberlik',
+};
+
+class FeedSnapshot {
+  final Map<String, dynamic> feed;
+  final String sha;
+  FeedSnapshot(this.feed, this.sha);
+}
+
+class GhApi {
+  final String token;
+  GhApi(this.token);
+
+  Map<String, String> get _h => {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      };
+  String get _base => 'https://api.github.com/repos/$kGhOwner/$kGhRepo';
+
+  String _explain(int code) {
+    if (code == 401) return 'Anahtar geçersiz ya da süresi dolmuş (401)';
+    if (code == 403 || code == 404) {
+      return 'Yetki yok ($code). Anahtarda bu depo için '
+          '"Contents: Read and write" izni olmalı';
+    }
+    if (code == 409 || code == 422) {
+      return 'Çakışma ($code). Paneli kapatıp yeniden açın';
+    }
+    return 'Hata kodu $code';
+  }
+
+  Future<bool> canWrite() async {
+    final r = await http
+        .get(Uri.parse(_base), headers: _h)
+        .timeout(const Duration(seconds: 15));
+    if (r.statusCode != 200) return false;
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    final perm = j['permissions'];
+    if (perm is Map && perm['push'] == false) return false;
+    return true;
+  }
+
+  Future<FeedSnapshot> readFeed() async {
+    final r = await http
+        .get(Uri.parse('$_base/contents/feed.json?ref=$kGhBranch'),
+            headers: _h)
+        .timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) {
+      throw 'feed.json okunamadı: ${_explain(r.statusCode)}';
+    }
+    final j = jsonDecode(r.body) as Map<String, dynamic>;
+    final text = utf8.decode(
+        base64Decode((j['content'] as String).replaceAll('\n', '')));
+    return FeedSnapshot(
+        jsonDecode(text) as Map<String, dynamic>, j['sha'] as String);
+  }
+
+  Future<void> putFile(String path, List<int> bytes, String message,
+      {String? sha}) async {
+    final body = {
+      'message': message,
+      'content': base64Encode(bytes),
+      'branch': kGhBranch,
+      if (sha != null) 'sha': sha,
+    };
+    final r = await http
+        .put(Uri.parse('$_base/contents/$path'),
+            headers: {..._h, 'Content-Type': 'application/json'},
+            body: jsonEncode(body))
+        .timeout(const Duration(seconds: 60));
+    if (r.statusCode != 200 && r.statusCode != 201) {
+      throw '$path yüklenemedi: ${_explain(r.statusCode)}';
+    }
+  }
+}
+
+class ModLogin extends StatefulWidget {
+  final void Function(Map<String, dynamic>) onPublished;
+  const ModLogin({super.key, required this.onPublished});
+  @override
+  State<ModLogin> createState() => _ModLoginState();
+}
+
+class _ModLoginState extends State<ModLogin> {
+  final _tokenC = TextEditingController();
+  bool _busy = false;
+  String? _err;
+
+  @override
+  void dispose() {
+    _tokenC.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    final token = _tokenC.text.trim();
+    if (token.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _err = null;
+    });
+    try {
+      final ok = await GhApi(token).canWrite();
+      if (!ok) {
+        setState(() => _err =
+            'Anahtar kabul edilmedi. Doğru kopyaladığınızdan ve anahtarda '
+            '"Contents: Read and write" izni olduğundan emin olun.');
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(kTokenKey, token);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => ModPanel(
+              api: GhApi(token), onPublished: widget.onPublished)));
+    } catch (e) {
+      if (mounted) setState(() => _err = 'Bağlantı hatası: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Moderatör Girişi'),
+        backgroundColor: kNavy,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        const Icon(Icons.admin_panel_settings, size: 64, color: kNavy),
+        const SizedBox(height: 12),
+        const Text(
+          'İçerik eklemek için GitHub erişim anahtarınızı (github_pat_ ile '
+          'başlar) yapıştırın. Anahtar yalnızca bu telefonda saklanır.',
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        TextField(
+          controller: _tokenC,
+          obscureText: true,
+          enableSuggestions: false,
+          autocorrect: false,
+          decoration: const InputDecoration(
+              labelText: 'Erişim anahtarı', border: OutlineInputBorder()),
+        ),
+        if (_err != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(_err!, style: const TextStyle(color: Colors.red)),
+          ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _busy ? null : _login,
+          child: _busy
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Giriş yap'),
+        ),
+      ]),
+    );
+  }
+}
+
+class ModPanel extends StatefulWidget {
+  final GhApi api;
+  final void Function(Map<String, dynamic>) onPublished;
+  const ModPanel({super.key, required this.api, required this.onPublished});
+  @override
+  State<ModPanel> createState() => _ModPanelState();
+}
+
+class _ModPanelState extends State<ModPanel> {
+  Map<String, dynamic>? _feed;
+  String? _sha;
+  String? _loadErr;
+  bool _busy = false;
+  bool _dirty = false;
+  String _section = 'announcements';
+  final _titleC = TextEditingController();
+  final _bodyC = TextEditingController();
+  final _urlC = TextEditingController();
+  String? _pickedName;
+  Uint8List? _pickedBytes;
+  final Map<String, Uint8List> _pending = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _titleC.dispose();
+    _bodyC.dispose();
+    _urlC.dispose();
+    super.dispose();
+  }
+
+  void _toast(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _load() async {
+    setState(() => _loadErr = null);
+    try {
+      final snap = await widget.api.readFeed();
+      if (mounted) {
+        setState(() {
+          _feed = snap.feed;
+          _sha = snap.sha;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _loadErr = e.toString());
+    }
+  }
+
+  Future<void> _pick() async {
+    final x = await ImagePicker().pickImage(
+        source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+    if (x == null) return;
+    final b = await x.readAsBytes();
+    setState(() {
+      _pickedName = x.name;
+      _pickedBytes = b;
+    });
+  }
+
+  String _titleOf(Map<String, dynamic> item) =>
+      (item['title'] ?? item['question'] ?? '') as String;
+
+  void _add() {
+    final title = _titleC.text.trim();
+    if (title.isEmpty) {
+      _toast('Önce bir başlık yazın');
+      return;
+    }
+    String img = '';
+    if (_pickedBytes != null) {
+      var ext = (_pickedName ?? 'x.jpg').split('.').last.toLowerCase();
+      if (!['jpg', 'jpeg', 'png', 'webp'].contains(ext)) ext = 'jpg';
+      final name = 'm${DateTime.now().millisecondsSinceEpoch}.$ext';
+      _pending['images/$name'] = _pickedBytes!;
+      img =
+          'https://raw.githubusercontent.com/$kGhOwner/$kGhRepo/$kGhBranch/images/$name';
+    }
+    final body = _bodyC.text.trim();
+    final list =
+        List<Map<String, dynamic>>.from(_feed![_section] ?? <dynamic>[]);
+    if (_section == 'announcements') {
+      list.insert(0, {
+        'title': title,
+        'date': '',
+        'summary': '',
+        'content': body,
+        'image': img,
+        'url': _urlC.text.trim(),
+        '_new': true,
+      });
+    } else {
+      list.add({'question': title, 'answer': body, 'image': img, '_new': true});
+    }
+    setState(() {
+      _feed![_section] = list;
+      _dirty = true;
+      _titleC.clear();
+      _bodyC.clear();
+      _urlC.clear();
+      _pickedName = null;
+      _pickedBytes = null;
+    });
+  }
+
+  Future<void> _delete(int i) async {
+    final list =
+        List<Map<String, dynamic>>.from(_feed![_section] ?? <dynamic>[]);
+    final item = list[i];
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Silinsin mi?'),
+        content: Text(_titleOf(item)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Vazgeç')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Sil')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final img = (item['image'] ?? '') as String;
+    _pending.removeWhere((k, _) => img.endsWith(k));
+    list.removeAt(i);
+    setState(() {
+      _feed![_section] = list;
+      _dirty = true;
+    });
+  }
+
+  Map<String, dynamic> _clean(Map<String, dynamic> f) {
+    final out = <String, dynamic>{};
+    f.forEach((k, v) {
+      if (v is List) {
+        out[k] = v
+            .map((e) =>
+                e is Map ? (Map<String, dynamic>.from(e)..remove('_new')) : e)
+            .toList();
+      } else {
+        out[k] = v;
+      }
+    });
+    return out;
+  }
+
+  Future<void> _publish() async {
+    setState(() => _busy = true);
+    try {
+      for (final k in _pending.keys.toList()) {
+        await widget.api.putFile(k, _pending[k]!, 'Görsel ekle: $k');
+        _pending.remove(k);
+      }
+      final text =
+          const JsonEncoder.withIndent('  ').convert(_clean(_feed!));
+      await widget.api.putFile(
+          'feed.json', utf8.encode(text), 'Güncelle: feed.json',
+          sha: _sha);
+      final snap = await widget.api.readFeed();
+      if (!mounted) return;
+      setState(() {
+        _feed = snap.feed;
+        _sha = snap.sha;
+        _dirty = false;
+      });
+      widget.onPublished(snap.feed);
+      _toast('Yayınlandı. Diğer kullanıcılar bir iki dakika içinde görür.');
+    } catch (e) {
+      if (mounted) _toast('Hata: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(kTokenKey);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items =
+        List<Map<String, dynamic>>.from(_feed?[_section] ?? <dynamic>[]);
+    final isAnn = _section == 'announcements';
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Moderatör Paneli'),
+        backgroundColor: kNavy,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+              tooltip: 'Çıkış yap',
+              icon: const Icon(Icons.logout),
+              onPressed: _busy ? null : _logout),
+        ],
+      ),
+      body: _feed == null
+          ? Center(
+              child: _loadErr == null
+                  ? const CircularProgressIndicator()
+                  : Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(_loadErr!, textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                            onPressed: _load, child: const Text('Tekrar dene')),
+                      ]),
+                    ),
+            )
+          : ListView(padding: const EdgeInsets.all(16), children: [
+              const Text('Bölüm seçin',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: kSections.entries
+                    .map((e) => ChoiceChip(
+                          label: Text(e.value),
+                          selected: _section == e.key,
+                          onSelected: _busy
+                              ? null
+                              : (_) => setState(() => _section = e.key),
+                        ))
+                    .toList(),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                color: Colors.white,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: _titleC,
+                          decoration: InputDecoration(
+                              labelText:
+                                  isAnn ? 'Duyuru başlığı' : 'Soru başlığı',
+                              border: const OutlineInputBorder()),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _bodyC,
+                          minLines: 3,
+                          maxLines: 8,
+                          decoration: InputDecoration(
+                              labelText: isAnn
+                                  ? 'Metin (açılınca görünür)'
+                                  : 'Cevap metni',
+                              alignLabelWithHint: true,
+                              border: const OutlineInputBorder()),
+                        ),
+                        if (isAnn) ...[
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _urlC,
+                            keyboardType: TextInputType.url,
+                            decoration: const InputDecoration(
+                                labelText: 'Bağlantı (isteğe bağlı)',
+                                border: OutlineInputBorder()),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          OutlinedButton.icon(
+                            onPressed: _busy ? null : _pick,
+                            icon: const Icon(Icons.image),
+                            label: Text(_pickedBytes == null
+                                ? 'Görsel seç'
+                                : 'Görseli değiştir'),
+                          ),
+                          if (_pickedBytes != null)
+                            IconButton(
+                              tooltip: 'Görseli kaldır',
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(() {
+                                _pickedBytes = null;
+                                _pickedName = null;
+                              }),
+                            ),
+                        ]),
+                        if (_pickedBytes != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.memory(_pickedBytes!,
+                                  height: 150, fit: BoxFit.cover),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _busy ? null : _add,
+                            icon: const Icon(Icons.add),
+                            label: Text(
+                                '${kSections[_section]} bölümüne ekle'),
+                          ),
+                        ),
+                      ]),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('${kSections[_section]} içerikleri (${items.length})',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              if (items.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('Bu bölümde henüz içerik yok.',
+                      style: TextStyle(color: Colors.black54)),
+                ),
+              for (var i = 0; i < items.length; i++)
+                Card(
+                  color: Colors.white,
+                  child: ListTile(
+                    leading: Icon(
+                        items[i]['_new'] == true
+                            ? Icons.schedule
+                            : Icons.check_circle,
+                        color: items[i]['_new'] == true ? kGold : kTeal),
+                    title: Text(_titleOf(items[i]),
+                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: items[i]['_new'] == true
+                        ? const Text('Yayınlanmayı bekliyor')
+                        : null,
+                    trailing: IconButton(
+                      tooltip: 'Sil',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: _busy ? null : () => _delete(i),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 80),
+            ]),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: kTeal,
+                minimumSize: const Size.fromHeight(50)),
+            onPressed: (_dirty && !_busy) ? _publish : null,
+            icon: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.cloud_upload),
+            label: Text(_busy ? 'Yayınlanıyor...' : 'Güncelle (Yayınla)'),
+          ),
+        ),
+      ),
     );
   }
 }
