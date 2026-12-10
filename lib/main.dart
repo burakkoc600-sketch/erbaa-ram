@@ -12,14 +12,14 @@ const List<String> kFeedUrls = [
 ];
 
 // RAM logosundan alınan renkler
-const Color kForest = Color(0xFF1F4D38); // koyu orman yeşili
-const Color kMoss = Color(0xFF4F7F5E); // orta yeşil
-const Color kBark = Color(0xFF8A7A52); // sıcak kahve-haki
-const Color kSand = Color(0xFFF6ECD6); // sıcak kum (sayfa zemini)
-const Color kLeaf = Color(0xFF2E7D52); // yaprak yeşili
-const Color kOchre = Color(0xFFC98A3A); // aksan (toprak sarısı)
-const Color kStraw = Color(0xFFF0D28A); // açık saman sarısı
-const Color kCream = Color(0xFFFFFBF2); // kart rengi
+const Color kNavy = Color(0xFF103F63); // logo laciverdi
+const Color kSteel = Color(0xFF526E82); // logo çelik mavisi
+const Color kOlive = Color(0xFF777264); // logo zeytin-gri
+const Color kBg = Color(0xFFF2F5F7); // sayfa zemini
+const Color kTeal = Color(0xFF1E88A8); // aksan (Özel Eğitim)
+const Color kGold = Color(0xFFE2B04A); // aksan (Rehberlik, vurgu)
+const Color kSand = Color(0xFFD8D2B8); // logo bej tonu
+const Color kCard = Color(0xFFFCFDFE); // kart rengi
 
 final _logoBytes = base64Decode(_logoB64);
 
@@ -32,9 +32,9 @@ class RamApp extends StatelessWidget {
         title: 'Erbaa RAM Mobil',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: kForest)
-              .copyWith(primary: kForest, secondary: kLeaf),
-          scaffoldBackgroundColor: kSand,
+          colorScheme: ColorScheme.fromSeed(seedColor: kNavy)
+              .copyWith(primary: kNavy, secondary: kTeal),
+          scaffoldBackgroundColor: kBg,
           useMaterial3: true,
         ),
         home: const SplashPage(),
@@ -107,18 +107,29 @@ class _HomePageState extends State<HomePage> {
           elevation: 6,
           shadowColor: Colors.black54,
           surfaceTintColor: Colors.transparent,
-          backgroundColor: kForest,
+          backgroundColor: kNavy,
           foregroundColor: Colors.white,
           centerTitle: true,
-          flexibleSpace: const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF173D2C), Color(0xFF2F6B4A)],
+          flexibleSpace: const Stack(fit: StackFit.expand, children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0B2F4E), Color(0xFF1F6A94)],
+                ),
               ),
             ),
-          ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment(0, 0.3),
+                  colors: [Color(0x2EFFFFFF), Color(0x00FFFFFF)],
+                ),
+              ),
+            ),
+          ]),
           title: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(
               decoration: BoxDecoration(
@@ -150,14 +161,14 @@ class _HomePageState extends State<HomePage> {
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
                         letterSpacing: 5,
-                        color: kStraw)),
+                        color: kSand)),
               ],
             ),
           ]),
           bottom: const TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white70,
-              indicatorColor: kStraw,
+              indicatorColor: kGold,
               indicatorWeight: 3.5,
               labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               unselectedLabelStyle: TextStyle(fontSize: 13),
@@ -171,19 +182,23 @@ class _HomePageState extends State<HomePage> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             decoration: const BoxDecoration(
-              color: const Color(0xFFFFF8EA),
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0x1A103F63))),
               boxShadow: [
                 BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 8,
-                    offset: Offset(0, -2))
+                    color: Color(0x26103F63),
+                    blurRadius: 16,
+                    offset: Offset(0, -4))
               ],
             ),
             child: Row(children: [
               SizedBox(
                 width: 72,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: kLeaf),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: kTeal,
+                      elevation: 3,
+                      shadowColor: kNavy),
                   onPressed: () => openUrl(context, 'tel:03567156625'),
                   child: const Icon(Icons.phone),
                 ),
@@ -192,7 +207,10 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                      backgroundColor: kOchre, foregroundColor: Colors.white),
+                      backgroundColor: kGold,
+                      foregroundColor: kNavy,
+                      elevation: 3,
+                      shadowColor: kNavy),
                   onPressed: () =>
                       openUrl(context, 'https://ramdevu.meb.gov.tr/'),
                   icon: const Icon(Icons.event_available),
@@ -233,12 +251,12 @@ class _HomePageState extends State<HomePage> {
               _FaqList(
                   items: ozel,
                   onRefresh: _refresh,
-                  accent: kLeaf,
+                  accent: kTeal,
                   icon: Icons.accessibility_new),
               _FaqList(
                   items: reh,
                   onRefresh: _refresh,
-                  accent: kOchre,
+                  accent: kGold,
                   icon: Icons.psychology),
             ]))
             ]);
@@ -267,12 +285,22 @@ class _NewsCardState extends State<NewsCard> {
     final date = item['date'] as String? ?? '';
     final body = (item['content'] ?? item['summary'] ?? '') as String;
     final hasImg = img != null && img.isNotEmpty;
-    return Card(
-      color: kCream,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x2E103F63), blurRadius: 26, offset: Offset(0, 12)),
+          BoxShadow(
+              color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Card(
+      color: kCard,
       surfaceTintColor: Colors.transparent,
-      elevation: 4,
-      shadowColor: const Color(0x661F4D38),
-      margin: const EdgeInsets.only(bottom: 16),
+      elevation: 0,
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: InkWell(
@@ -355,7 +383,7 @@ class _NewsCardState extends State<NewsCard> {
                             const SizedBox(height: 12),
                             FilledButton(
                                 style: FilledButton.styleFrom(
-                                    backgroundColor: kLeaf),
+                                    backgroundColor: kTeal),
                                 onPressed: () => openUrl(context, url),
                                 child: const Text('Devamı')),
                           ],
@@ -365,7 +393,7 @@ class _NewsCardState extends State<NewsCard> {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -377,7 +405,7 @@ class _PlaceholderBg extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF4F8F67), Color(0xFF1F4D38)],
+            colors: [Color(0xFF1E88A8), Color(0xFF103F63)],
           ),
         ),
         child: Center(
@@ -392,7 +420,7 @@ class FaqTile extends StatelessWidget {
   const FaqTile(
       {super.key,
       required this.item,
-      this.accent = kLeaf,
+      this.accent = kTeal,
       this.icon = Icons.help_outline});
 
   @override
@@ -400,17 +428,27 @@ class FaqTile extends StatelessWidget {
     final img = item['image'] as String?;
     final answer = item['answer'] as String? ?? '';
     final title = item['question'] as String? ?? '';
-    return Card(
-      color: kCream,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x24103F63), blurRadius: 18, offset: Offset(0, 8)),
+          BoxShadow(
+              color: Color(0x12000000), blurRadius: 4, offset: Offset(0, 1)),
+        ],
+      ),
+      child: Card(
+      color: kCard,
       surfaceTintColor: Colors.transparent,
-      elevation: 3,
-      shadowColor: const Color(0x551F4D38),
+      elevation: 0,
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: accent.withAlpha(90)),
       ),
       clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.only(bottom: 10),
       child: ExpansionTile(
         shape: const Border(),
         collapsedShape: const Border(),
@@ -420,10 +458,10 @@ class FaqTile extends StatelessWidget {
           child: Icon(icon, size: 19, color: accent),
         ),
         iconColor: accent,
-        collapsedIconColor: kBark,
+        collapsedIconColor: kOlive,
         title: Text(title,
             style: const TextStyle(
-                fontWeight: FontWeight.w600, color: kForest)),
+                fontWeight: FontWeight.w600, color: kNavy)),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -452,7 +490,7 @@ class FaqTile extends StatelessWidget {
           ],
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -531,7 +569,7 @@ class _SplashPageState extends State<SplashPage>
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF7FAE90), Color(0xFF3C7254), Color(0xFF173D2C)],
+              colors: [Color(0xFF6C93B3), Color(0xFF3A6285), Color(0xFF103F63)],
               stops: [0.0, 0.55, 1.0],
             ),
           ),
@@ -542,7 +580,7 @@ class _SplashPageState extends State<SplashPage>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment(0.2, 0.2),
-              colors: [Color(0x55FFF0C8), Color(0x00FFF0C8)],
+              colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
             ),
           ),
         ),
@@ -559,7 +597,7 @@ class _SplashPageState extends State<SplashPage>
             gradient: RadialGradient(
               center: Alignment.center,
               radius: 1.1,
-              colors: [Color(0x00000000), Color(0x55102418)],
+              colors: [Color(0x00000000), Color(0x55041A2E)],
               stops: [0.55, 1.0],
             ),
           ),
@@ -587,8 +625,8 @@ class _SplashPageState extends State<SplashPage>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: RadialGradient(colors: [
-                                Color(0x66FFF1CF),
-                                Color(0x00FFF1CF)
+                                Color(0x66FFFFFF),
+                                Color(0x00FFFFFF)
                               ]),
                             ),
                           ),
@@ -638,7 +676,7 @@ class _SplashPageState extends State<SplashPage>
                                 offset: Offset(0, 4))
                           ])),
                   const SizedBox(height: 12),
-                  Container(width: 56, height: 2, color: kStraw),
+                  Container(width: 56, height: 2, color: kSand),
                   const SizedBox(height: 12),
                   const Text('MOBİL',
                       style: TextStyle(
@@ -651,6 +689,18 @@ class _SplashPageState extends State<SplashPage>
               ),
             ),
           ]),
+        ),
+        Positioned(
+          left: 24,
+          right: 24,
+          bottom: 28,
+          child: FadeTransition(
+            opacity: textFade,
+            child: const Text('Erbaa Rehberlik ve Araştırma Merkezi',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.white70, fontSize: 12, letterSpacing: 1.2)),
+          ),
         ),
       ]),
     );
@@ -670,7 +720,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
-      ..color = Color.fromRGBO(240, 210, 138, 0.75 * (t * 2).clamp(0.0, 1.0));
+      ..color = Color.fromRGBO(226, 220, 192, 0.8 * (t * 2).clamp(0.0, 1.0));
     for (var k = 0; k < n; k++) {
       final start = 2 * math.pi * k / n + t * math.pi * 0.8;
       canvas.drawArc(Rect.fromCircle(center: c, radius: r), start,
@@ -694,7 +744,7 @@ class _HexPainter extends CustomPainter {
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = Color.fromRGBO(255, 242, 205, 0.09 * fade);
+      ..color = Color.fromRGBO(255, 255, 255, 0.09 * fade);
     final rows = (size.height / (r * 1.5)).ceil() + 1;
     final cols = (size.width / w).ceil() + 1;
     for (var j = -1; j < rows; j++) {
@@ -722,10 +772,10 @@ class _HexPainter extends CustomPainter {
               p,
               7,
               Paint()
-                ..color = Color.fromRGBO(255, 242, 205, 0.35 * tw * fade)
+                ..color = Color.fromRGBO(255, 255, 255, 0.35 * tw * fade)
                 ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
           canvas.drawCircle(p, 2.4,
-              Paint()..color = Color.fromRGBO(255, 242, 205, (0.45 + 0.5 * tw) * fade));
+              Paint()..color = Color.fromRGBO(255, 255, 255, (0.45 + 0.5 * tw) * fade));
         }
       }
     }
@@ -756,9 +806,9 @@ class _WavePainter extends CustomPainter {
       canvas.drawPath(path, Paint()..color = color);
     }
 
-    wave(0.86, 14, const Color(0x44F6ECD6), 0.0);
-    wave(0.90, 12, const Color(0x40123222), 2.0);
-    wave(0.94, 10, const Color(0x660E2619), 4.0);
+    wave(0.86, 14, const Color(0x33FFFFFF), 0.0);
+    wave(0.90, 12, const Color(0x40082B47), 2.0);
+    wave(0.94, 10, const Color(0x66061F36), 4.0);
   }
 
   @override
@@ -847,15 +897,38 @@ class _Backdrop extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFEFDDB8), Color(0xFFFAF3E3), Color(0xFFEBDCB9)],
+              colors: [Color(0xFFD9E6F0), Color(0xFFF7FAFC), Color(0xFFE2ECF3)],
               stops: [0.0, 0.5, 1.0],
             ),
           ),
         ),
       ),
-      Positioned(top: -90, right: -70, child: _glow(300, const Color(0xCCFFF6DC))),
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment(0.3, 0.2),
+              colors: [Color(0x66FFFFFF), Color(0x00FFFFFF)],
+            ),
+          ),
+        ),
+      ),
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00103F63), Color(0x1A103F63)],
+              stops: [0.6, 1.0],
+            ),
+          ),
+        ),
+      ),
+      Positioned(top: -90, right: -70, child: _glow(300, const Color(0xCCFFFFFF))),
       Positioned(
-          bottom: -120, left: -90, child: _glow(340, const Color(0x402E7D52))),
+          bottom: -120, left: -90, child: _glow(340, const Color(0x401E88A8))),
       Positioned.fill(child: child),
     ]);
   }
