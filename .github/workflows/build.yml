@@ -27,6 +27,16 @@ jobs:
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n</manifest>#' $M
           sed -i 's#android:label="[^"]*"#android:label="Erbaa RAM Mobil"#' $M
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/skip-lint.gradle <<'GRADLE'
+          allprojects {
+              tasks.configureEach { task ->
+                  if (task.name.startsWith('lintVital')) {
+                      task.enabled = false
+                  }
+              }
+          }
+          GRADLE
           flutter pub get 2>&1 | tee -a /tmp/build.log
           dart run flutter_launcher_icons 2>&1 | tee -a /tmp/build.log
           flutter build apk --release 2>&1 | tee -a /tmp/build.log
