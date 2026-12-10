@@ -27,6 +27,13 @@ jobs:
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n</manifest>#' $M
           sed -i 's#android:label="[^"]*"#android:label="Erbaa RAM Mobil"#' $M
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          NDK=$(ls "$ANDROID_HOME/ndk" 2>/dev/null | sort -V | tail -1)
+          echo "Kurulu NDK: $NDK"
+          if [ -n "$NDK" ]; then
+            sed -i "s#ndkVersion.*flutter.ndkVersion#ndkVersion = \"$NDK\"#" android/app/build.gradle*
+          fi
+          grep -n ndkVersion android/app/build.gradle* || true
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/skip-lint.gradle <<'GRADLE'
           allprojects {
@@ -39,11 +46,16 @@ jobs:
           GRADLE
           flutter pub get 2>&1 | tee -a /tmp/build.log
           dart run flutter_launcher_icons 2>&1 | tee -a /tmp/build.log
-          flutter build apk --release 2>&1 | tee -a /tmp/build.log
+          for i in 1 2; do
+            if flutter build apk --release 2>&1 | tee -a /tmp/build.log; then break; fi
+            echo "Deneme $i basarisiz, tekrar deneniyor"
+            sleep 20
+          done
+          test -f build/app/outputs/flutter-apk/app-release.apk
       - name: Hata ozeti
         if: failure()
         run: |
-          grep -hE "Error:|error:|lib/main.dart|What went wrong|Could not|FAILURE|version solving|Because " -A2 /tmp/build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+          grep -hE "Error:|error:|lib/main.dart|What went wrong|Could not|FAILURE|version solving|Because |Failed|licen|sdkmanager|NDK|not writable|Installing" -A2 /tmp/build.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done
       - uses: actions/upload-artifact@v4
         with:
           name: erbaa-ram-mobil-apk
