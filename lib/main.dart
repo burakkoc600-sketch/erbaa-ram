@@ -11,13 +11,15 @@ const List<String> kFeedUrls = [
   'https://cdn.jsdelivr.net/gh/burakkoc600-sketch/erbaa-ram@main/feed.json',
 ];
 
-// Sıcak Kum & Orman Yeşili renkleri
-const Color kNavy = Color(0xFF14532D);
-const Color kSteel = Color(0xFF3F6A4E);
-const Color kOlive = Color(0xFF7A6F58);
-const Color kBg = Color(0xFFF7F6F2);
-const Color kTeal = Color(0xFF1E7140);
-const Color kGold = Color(0xFFD97706);
+// RAM logosundan alınan renkler
+const Color kForest = Color(0xFF1F4D38); // koyu orman yeşili
+const Color kMoss = Color(0xFF4F7F5E); // orta yeşil
+const Color kBark = Color(0xFF8A7A52); // sıcak kahve-haki
+const Color kSand = Color(0xFFF6ECD6); // sıcak kum (sayfa zemini)
+const Color kLeaf = Color(0xFF2E7D52); // yaprak yeşili
+const Color kOchre = Color(0xFFC98A3A); // aksan (toprak sarısı)
+const Color kStraw = Color(0xFFF0D28A); // açık saman sarısı
+const Color kCream = Color(0xFFFFFBF2); // kart rengi
 
 final _logoBytes = base64Decode(_logoB64);
 
@@ -30,9 +32,9 @@ class RamApp extends StatelessWidget {
         title: 'Erbaa RAM Mobil',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: kNavy)
-              .copyWith(primary: kNavy, secondary: kTeal),
-          scaffoldBackgroundColor: kBg,
+          colorScheme: ColorScheme.fromSeed(seedColor: kForest)
+              .copyWith(primary: kForest, secondary: kLeaf),
+          scaffoldBackgroundColor: kSand,
           useMaterial3: true,
         ),
         home: const SplashPage(),
@@ -54,7 +56,7 @@ const _sample = {
   ],
 };
 
-Future> loadFeed() async {
+Future<Map<String, dynamic>> loadFeed() async {
   String lastError = '';
   for (final u in kFeedUrls) {
     try {
@@ -88,7 +90,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  late Future> _feed = loadFeed();
+  late Future<Map<String, dynamic>> _feed = loadFeed();
 
   Future<void> _refresh() async {
     setState(() => _feed = loadFeed());
@@ -105,7 +107,7 @@ class _HomePageState extends State<HomePage> {
           elevation: 6,
           shadowColor: Colors.black54,
           surfaceTintColor: Colors.transparent,
-          backgroundColor: kNavy,
+          backgroundColor: kForest,
           foregroundColor: Colors.white,
           centerTitle: true,
           flexibleSpace: const DecoratedBox(
@@ -113,7 +115,7 @@ class _HomePageState extends State<HomePage> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF0E3B20), Color(0xFF1F6E40)],
+                colors: [Color(0xFF173D2C), Color(0xFF2F6B4A)],
               ),
             ),
           ),
@@ -148,28 +150,28 @@ class _HomePageState extends State<HomePage> {
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
                         letterSpacing: 5,
-                        color: Color(0xFFEBD9B5))),
+                        color: kStraw)),
               ],
             ),
           ]),
           bottom: const TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white70,
-              indicatorColor: kGold,
+              indicatorColor: kStraw,
               indicatorWeight: 3.5,
               labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               unselectedLabelStyle: TextStyle(fontSize: 13),
               tabs: [
-                Tab(icon: Icon(Icons.campaign), text: 'Duyurular'),
-                Tab(icon: Icon(Icons.accessibility_new), text: 'Özel Eğitim'),
-                Tab(icon: Icon(Icons.psychology), text: 'Rehberlik'),
-              ]),
+            Tab(icon: Icon(Icons.campaign), text: 'Duyurular'),
+            Tab(icon: Icon(Icons.accessibility_new), text: 'Özel Eğitim'),
+            Tab(icon: Icon(Icons.psychology), text: 'Rehberlik'),
+          ]),
         ),
         bottomNavigationBar: SafeArea(
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             decoration: const BoxDecoration(
-              color: Color(0xFFFCFBF7),
+              color: const Color(0xFFFFF8EA),
               boxShadow: [
                 BoxShadow(
                     color: Colors.black12,
@@ -181,7 +183,7 @@ class _HomePageState extends State<HomePage> {
               SizedBox(
                 width: 72,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: kTeal),
+                  style: FilledButton.styleFrom(backgroundColor: kLeaf),
                   onPressed: () => openUrl(context, 'tel:03567156625'),
                   child: const Icon(Icons.phone),
                 ),
@@ -190,7 +192,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                      backgroundColor: kGold, foregroundColor: Colors.white),
+                      backgroundColor: kOchre, foregroundColor: Colors.white),
                   onPressed: () =>
                       openUrl(context, 'https://ramdevu.meb.gov.tr/'),
                   icon: const Icon(Icons.event_available),
@@ -201,44 +203,44 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         body: _Backdrop(
-            child: FutureBuilder>(
+            child: FutureBuilder<Map<String, dynamic>>(
           future: _feed,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
             final data = snap.data ?? _sample;
-            final news = List>.from(
+            final news = List<Map<String, dynamic>>.from(
                 data['announcements'] ?? data['news'] ?? []);
-            final ozel = List>.from(
+            final ozel = List<Map<String, dynamic>>.from(
                 data['faq_ozel_egitim'] ?? data['faq'] ?? []);
             final reh =
-                List>.from(data['faq_rehberlik'] ?? []);
+                List<Map<String, dynamic>>.from(data['faq_rehberlik'] ?? []);
             final err = data['_error'] as String?;
             return Column(children: [
               if (err != null) _ErrorBanner(err),
               Expanded(
                   child: TabBarView(children: [
-                RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(12),
-                    itemCount: news.length,
-                    itemBuilder: (_, i) => NewsCard(item: news[i]),
-                  ),
+              RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(12),
+                  itemCount: news.length,
+                  itemBuilder: (_, i) => NewsCard(item: news[i]),
                 ),
-                _FaqList(
-                    items: ozel,
-                    onRefresh: _refresh,
-                    accent: kTeal,
-                    icon: Icons.accessibility_new),
-                _FaqList(
-                    items: reh,
-                    onRefresh: _refresh,
-                    accent: kGold,
-                    icon: Icons.psychology),
-              ]))
+              ),
+              _FaqList(
+                  items: ozel,
+                  onRefresh: _refresh,
+                  accent: kLeaf,
+                  icon: Icons.accessibility_new),
+              _FaqList(
+                  items: reh,
+                  onRefresh: _refresh,
+                  accent: kOchre,
+                  icon: Icons.psychology),
+            ]))
             ]);
           },
         )),
@@ -266,10 +268,10 @@ class _NewsCardState extends State<NewsCard> {
     final body = (item['content'] ?? item['summary'] ?? '') as String;
     final hasImg = img != null && img.isNotEmpty;
     return Card(
-      color: Colors.white,
+      color: kCream,
       surfaceTintColor: Colors.transparent,
       elevation: 4,
-      shadowColor: const Color(0x6614532D),
+      shadowColor: const Color(0x661F4D38),
       margin: const EdgeInsets.only(bottom: 16),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -281,7 +283,7 @@ class _NewsCardState extends State<NewsCard> {
             width: double.infinity,
             child: Stack(fit: StackFit.expand, children: [
               if (hasImg)
-                Image.network(img,
+                Image.network(img!,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => const _PlaceholderBg())
               else
@@ -291,7 +293,7 @@ class _NewsCardState extends State<NewsCard> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0x00000000), Color(0xCC0B2615)],
+                    colors: [Color(0x00000000), Color(0xCC000000)],
                     stops: [0.35, 1.0],
                   ),
                 ),
@@ -348,12 +350,12 @@ class _NewsCardState extends State<NewsCard> {
                               style: const TextStyle(
                                   fontSize: 15,
                                   height: 1.5,
-                                  color: Color(0xFF27272A))),
+                                  color: Colors.black87)),
                           if (url != null && url.isNotEmpty) ...[
                             const SizedBox(height: 12),
                             FilledButton(
                                 style: FilledButton.styleFrom(
-                                    backgroundColor: kTeal),
+                                    backgroundColor: kLeaf),
                                 onPressed: () => openUrl(context, url),
                                 child: const Text('Devamı')),
                           ],
@@ -375,7 +377,7 @@ class _PlaceholderBg extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1E7140), Color(0xFF14532D)],
+            colors: [Color(0xFF4F8F67), Color(0xFF1F4D38)],
           ),
         ),
         child: Center(
@@ -390,7 +392,7 @@ class FaqTile extends StatelessWidget {
   const FaqTile(
       {super.key,
       required this.item,
-      this.accent = kTeal,
+      this.accent = kLeaf,
       this.icon = Icons.help_outline});
 
   @override
@@ -399,10 +401,10 @@ class FaqTile extends StatelessWidget {
     final answer = item['answer'] as String? ?? '';
     final title = item['question'] as String? ?? '';
     return Card(
-      color: Colors.white,
+      color: kCream,
       surfaceTintColor: Colors.transparent,
       elevation: 3,
-      shadowColor: const Color(0x5514532D),
+      shadowColor: const Color(0x551F4D38),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: accent.withAlpha(90)),
@@ -418,9 +420,10 @@ class FaqTile extends StatelessWidget {
           child: Icon(icon, size: 19, color: accent),
         ),
         iconColor: accent,
-        collapsedIconColor: kOlive,
+        collapsedIconColor: kBark,
         title: Text(title,
-            style: const TextStyle(fontWeight: FontWeight.w600, color: kNavy)),
+            style: const TextStyle(
+                fontWeight: FontWeight.w600, color: kForest)),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -439,7 +442,8 @@ class FaqTile extends StatelessWidget {
                     : const Padding(
                         padding: EdgeInsets.all(32),
                         child: Center(child: CircularProgressIndicator())),
-                errorBuilder: (_, __, ___) => const Text('Görsel yüklenemedi'),
+                errorBuilder: (_, __, ___) =>
+                    const Text('Görsel yüklenemedi'),
               ),
             ),
             const SizedBox(height: 6),
@@ -479,4 +483,382 @@ class SplashPage extends StatefulWidget {
   State<SplashPage> createState() => _SplashPageState();
 }
 
-class _SplashPageState extends
+class _SplashPageState extends State<SplashPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2500))
+    ..forward();
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 600),
+        pageBuilder: (_, __, ___) => const HomePage(),
+        transitionsBuilder: (_, a, __, child) =>
+            FadeTransition(opacity: a, child: child),
+      ));
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final logoFade = CurvedAnimation(
+        parent: _c, curve: const Interval(0.0, 0.4, curve: Curves.easeOut));
+    final logoScale = Tween<double>(begin: 0.8, end: 1.0).animate(
+        CurvedAnimation(
+            parent: _c,
+            curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack)));
+    final textFade = CurvedAnimation(
+        parent: _c, curve: const Interval(0.35, 0.8, curve: Curves.easeOut));
+    final textSlide = Tween<Offset>(
+            begin: const Offset(0, 0.25), end: Offset.zero)
+        .animate(textFade);
+
+    return Scaffold(
+      body: Stack(fit: StackFit.expand, children: [
+        // Ana renk geçişi (logo renklerinden)
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF7FAE90), Color(0xFF3C7254), Color(0xFF173D2C)],
+              stops: [0.0, 0.55, 1.0],
+            ),
+          ),
+        ),
+        // Sol üstten gelen ışık huzmesi
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment(0.2, 0.2),
+              colors: [Color(0x55FFF0C8), Color(0x00FFF0C8)],
+            ),
+          ),
+        ),
+        // Altıgen ağ deseni ve yanıp sönen düğümler
+        AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => CustomPaint(painter: _HexPainter(_c.value)),
+        ),
+        // Alt dalgalar
+        const CustomPaint(painter: _WavePainter()),
+        // Kenarlarda hafif gölge (derinlik)
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment.center,
+              radius: 1.1,
+              colors: [Color(0x00000000), Color(0x55102418)],
+              stops: [0.55, 1.0],
+            ),
+          ),
+        ),
+        Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            FadeTransition(
+              opacity: logoFade,
+              child: ScaleTransition(
+                scale: logoScale,
+                child: SizedBox(
+                  width: 300,
+                  height: 260,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      const Positioned(
+                        left: -20,
+                        top: -40,
+                        width: 340,
+                        height: 340,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(colors: [
+                                Color(0x66FFF1CF),
+                                Color(0x00FFF1CF)
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: AnimatedBuilder(
+                          animation: _c,
+                          builder: (_, __) =>
+                              CustomPaint(painter: _RingPainter(_c.value)),
+                        ),
+                      ),
+                      Container(
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                                color: Colors.black38,
+                                blurRadius: 28,
+                                offset: Offset(0, 12))
+                          ],
+                        ),
+                        child: Image.memory(_logoBytes, width: 230, height: 230),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
+            FadeTransition(
+              opacity: textFade,
+              child: SlideTransition(
+                position: textSlide,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('ERBAA\nRAM',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 60,
+                          fontWeight: FontWeight.w900,
+                          height: 1.0,
+                          shadows: [
+                            Shadow(
+                                color: Colors.black26,
+                                blurRadius: 12,
+                                offset: Offset(0, 4))
+                          ])),
+                  const SizedBox(height: 12),
+                  Container(width: 56, height: 2, color: kStraw),
+                  const SizedBox(height: 12),
+                  const Text('MOBİL',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 6)),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final double t;
+  _RingPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    const r = 138.0;
+    const n = 28;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..color = Color.fromRGBO(240, 210, 138, 0.75 * (t * 2).clamp(0.0, 1.0));
+    for (var k = 0; k < n; k++) {
+      final start = 2 * math.pi * k / n + t * math.pi * 0.8;
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), start,
+          2 * math.pi / n * 0.45, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) => old.t != t;
+}
+
+class _HexPainter extends CustomPainter {
+  final double t;
+  _HexPainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = 38.0;
+    final w = math.sqrt(3) * r;
+    final fade = (t * 2.5).clamp(0.0, 1.0);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Color.fromRGBO(255, 242, 205, 0.09 * fade);
+    final rows = (size.height / (r * 1.5)).ceil() + 1;
+    final cols = (size.width / w).ceil() + 1;
+    for (var j = -1; j < rows; j++) {
+      for (var i = -1; i < cols; i++) {
+        final cx = i * w + (j.isOdd ? w / 2 : 0);
+        final cy = j * r * 1.5;
+        final path = Path();
+        for (var k = 0; k < 6; k++) {
+          final a = math.pi / 180 * (60 * k - 30);
+          final x = cx + r * math.cos(a);
+          final y = cy + r * math.sin(a);
+          if (k == 0) {
+            path.moveTo(x, y);
+          } else {
+            path.lineTo(x, y);
+          }
+        }
+        path.close();
+        canvas.drawPath(path, line);
+        if ((i * 7 + j * 13).abs() % 6 == 0) {
+          final tw = 0.5 + 0.5 * math.sin(2 * math.pi * (t * 1.2 + (i + j) * 0.19));
+          final p = Offset(cx + r * math.cos(-math.pi / 6),
+              cy + r * math.sin(-math.pi / 6));
+          canvas.drawCircle(
+              p,
+              7,
+              Paint()
+                ..color = Color.fromRGBO(255, 242, 205, 0.35 * tw * fade)
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+          canvas.drawCircle(p, 2.4,
+              Paint()..color = Color.fromRGBO(255, 242, 205, (0.45 + 0.5 * tw) * fade));
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HexPainter old) => old.t != t;
+}
+
+class _WavePainter extends CustomPainter {
+  const _WavePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void wave(double base, double amp, Color color, double phase) {
+      final path = Path()
+        ..moveTo(0, size.height)
+        ..lineTo(0, size.height * base);
+      for (double x = 0; x <= size.width; x += 4) {
+        path.lineTo(
+            x,
+            size.height * base +
+                amp * math.sin(x / size.width * 2 * math.pi + phase));
+      }
+      path
+        ..lineTo(size.width, size.height)
+        ..close();
+      canvas.drawPath(path, Paint()..color = color);
+    }
+
+    wave(0.86, 14, const Color(0x44F6ECD6), 0.0);
+    wave(0.90, 12, const Color(0x40123222), 2.0);
+    wave(0.94, 10, const Color(0x660E2619), 4.0);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _FaqList extends StatelessWidget {
+  final List<Map<String, dynamic>> items;
+  final Future<void> Function() onRefresh;
+  final Color accent;
+  final IconData icon;
+  const _FaqList({
+    required this.items,
+    required this.onRefresh,
+    required this.accent,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: items.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(height: 120),
+                Center(
+                  child: Text('Bu bölüme yakında sorular eklenecek.',
+                      style: TextStyle(color: Colors.black54)),
+                ),
+              ],
+            )
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              itemCount: items.length,
+              itemBuilder: (c, i) =>
+                  FaqTile(item: items[i], accent: accent, icon: icon),
+            ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  final String message;
+  const _ErrorBanner(this.message);
+
+  @override
+  Widget build(BuildContext context) {
+    final m = message.length > 160 ? message.substring(0, 160) : message;
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFFFF3CD),
+      padding: const EdgeInsets.all(10),
+      child: Text(
+        'İçerik yüklenemedi, örnek içerik gösteriliyor. '
+        'İnternet bağlantınızı kontrol edin.\n($m)',
+        style: const TextStyle(fontSize: 12, color: Color(0xFF664D03)),
+      ),
+    );
+  }
+}
+
+class _Backdrop extends StatelessWidget {
+  final Widget child;
+  const _Backdrop({required this.child});
+
+  static Widget _glow(double size, Color color) => IgnorePointer(
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(colors: [color, color.withAlpha(0)]),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(children: [
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFEFDDB8), Color(0xFFFAF3E3), Color(0xFFEBDCB9)],
+              stops: [0.0, 0.5, 1.0],
+            ),
+          ),
+        ),
+      ),
+      Positioned(top: -90, right: -70, child: _glow(300, const Color(0xCCFFF6DC))),
+      Positioned(
+          bottom: -120, left: -90, child: _glow(340, const Color(0x402E7D52))),
+      Positioned.fill(child: child),
+    ]);
+  }
+}
+
+const String _logoB64 = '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';
