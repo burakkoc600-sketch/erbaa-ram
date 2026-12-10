@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -15,6 +15,7 @@ jobs:
         with:
           channel: stable
       - name: Android projesini olustur ve derle
+        shell: bash
         run: |
           flutter create --project-name erbaa_ram_mobil --org com.erbaaram --platforms android /tmp/proj
           cp pubspec.yaml /tmp/proj/pubspec.yaml
@@ -26,9 +27,13 @@ jobs:
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n</manifest>#' $M
           sed -i 's#android:label="[^"]*"#android:label="Erbaa RAM Mobil"#' $M
-          flutter pub get
-          dart run flutter_launcher_icons
-          flutter build apk --release
+          flutter pub get 2>&1 | tee -a /tmp/build.log
+          dart run flutter_launcher_icons 2>&1 | tee -a /tmp/build.log
+          flutter build apk --release 2>&1 | tee -a /tmp/build.log
+      - name: Hata ozeti
+        if: failure()
+        run: |
+          grep -hE "Error:|error:|lib/main.dart|What went wrong|Could not|FAILURE|version solving|Because " -A2 /tmp/build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
       - uses: actions/upload-artifact@v4
         with:
           name: erbaa-ram-mobil-apk
