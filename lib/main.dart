@@ -80,6 +80,20 @@ Future<Map<String, dynamic>> loadFeed() async {
   return {..._sample, '_error': lastError};
 }
 
+// Bir içeriğin tüm görsel adresleri (eski tek 'image' alanı da desteklenir)
+List<String> imagesOf(Map<String, dynamic> item) {
+  final out = <String>[];
+  final l = item['images'];
+  if (l is List) {
+    for (final e in l) {
+      if (e is String && e.isNotEmpty) out.add(e);
+    }
+  }
+  final one = item['image'];
+  if (out.isEmpty && one is String && one.isNotEmpty) out.add(one);
+  return out;
+}
+
 Future<void> openUrl(BuildContext context, String? url) async {
   if (url == null || url.isEmpty) return;
   final ok = await launchUrl(Uri.parse(url),
@@ -306,11 +320,10 @@ class _NewsCardState extends State<NewsCard> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final img = item['image'] as String?;
+    final urls = imagesOf(item);
     final url = item['url'] as String?;
     final date = item['date'] as String? ?? '';
     final body = (item['content'] ?? item['summary'] ?? '') as String;
-    final hasImg = img != null && img.isNotEmpty;
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
       decoration: BoxDecoration(
@@ -336,19 +349,16 @@ class _NewsCardState extends State<NewsCard> {
             height: 200,
             width: double.infinity,
             child: Stack(fit: StackFit.expand, children: [
-              if (hasImg)
-                Image.network(img!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const _PlaceholderBg())
-              else
-                const _PlaceholderBg(),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x00000000), Color(0xCC000000)],
-                    stops: [0.35, 1.0],
+              _HeaderImages(urls: urls),
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00000000), Color(0xCC000000)],
+                      stops: [0.35, 1.0],
+                    ),
                   ),
                 ),
               ),
@@ -356,24 +366,26 @@ class _NewsCardState extends State<NewsCard> {
                 left: 16,
                 right: 16,
                 bottom: 14,
-                child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item['title'] ?? '',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              height: 1.2)),
-                      if (date.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(date,
-                              style: const TextStyle(
-                                  color: Colors.white70, fontSize: 12)),
-                        ),
-                    ]),
+                child: IgnorePointer(
+                  child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item['title'] ?? '',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                height: 1.2)),
+                        if (date.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(date,
+                                style: const TextStyle(
+                                    color: Colors.white70, fontSize: 12)),
+                          ),
+                      ]),
+                ),
               ),
               Positioned(
                 top: 10,
@@ -405,6 +417,37 @@ class _NewsCardState extends State<NewsCard> {
                                   fontSize: 15,
                                   height: 1.5,
                                   color: Colors.black87)),
+                          if (urls.length > 1) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: 72,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: urls.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 8),
+                                itemBuilder: (c, k) => GestureDetector(
+                                  onTap: () => Navigator.push(
+                                      c,
+                                      MaterialPageRoute(
+                                          builder: (_) => ImageViewer(
+                                              urls: urls,
+                                              initial: k,
+                                              title: item['title'] ?? ''))),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.network(urls[k],
+                                        width: 72,
+                                        height: 72,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) =>
+                                            const SizedBox(
+                                                width: 72, height: 72)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                           if (url != null && url.isNotEmpty) ...[
                             const SizedBox(height: 12),
                             FilledButton(
@@ -420,6 +463,51 @@ class _NewsCardState extends State<NewsCard> {
         ]),
       ),
     ));
+  }
+}
+
+class _HeaderImages extends StatefulWidget {
+  final List<String> urls;
+  const _HeaderImages({required this.urls});
+  @override
+  State<_HeaderImages> createState() => _HeaderImagesState();
+}
+
+class _HeaderImagesState extends State<_HeaderImages> {
+  int _i = 0;
+
+  Widget _img(String u) => Image.network(u,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, __, ___) => const _PlaceholderBg());
+
+  @override
+  Widget build(BuildContext context) {
+    final urls = widget.urls;
+    if (urls.isEmpty) return const _PlaceholderBg();
+    if (urls.length == 1) return _img(urls.first);
+    return Stack(fit: StackFit.expand, children: [
+      PageView.builder(
+        itemCount: urls.length,
+        onPageChanged: (v) => setState(() => _i = v),
+        itemBuilder: (_, k) => _img(urls[k]),
+      ),
+      Positioned(
+        top: 12,
+        left: 12,
+        child: IgnorePointer(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+                color: Colors.black45,
+                borderRadius: BorderRadius.circular(12)),
+            child: Text('${_i + 1}/${urls.length}',
+                style: const TextStyle(color: Colors.white, fontSize: 12)),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -451,7 +539,7 @@ class FaqTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final img = item['image'] as String?;
+    final urls = imagesOf(item);
     final answer = item['answer'] as String? ?? '';
     final title = item['question'] as String? ?? '';
     return Container(
@@ -466,75 +554,108 @@ class FaqTile extends StatelessWidget {
         ],
       ),
       child: Card(
-      color: kCard,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: accent.withAlpha(90)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        shape: const Border(),
-        collapsedShape: const Border(),
-        leading: CircleAvatar(
-          radius: 17,
-          backgroundColor: accent.withAlpha(40),
-          child: Icon(icon, size: 19, color: accent),
+        color: kCard,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: accent.withAlpha(90)),
         ),
-        iconColor: accent,
-        collapsedIconColor: kOlive,
-        title: Text(title,
-            style: const TextStyle(
-                fontWeight: FontWeight.w600, color: kNavy)),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (answer.isNotEmpty) Text(answer),
-          if (img != null && img.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => ImageViewer(url: img, title: title))),
-              child: Image.network(
-                img,
-                loadingBuilder: (c, child, p) => p == null
-                    ? child
-                    : const Padding(
-                        padding: EdgeInsets.all(32),
-                        child: Center(child: CircularProgressIndicator())),
-                errorBuilder: (_, __, ___) =>
-                    const Text('Görsel yüklenemedi'),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          shape: const Border(),
+          collapsedShape: const Border(),
+          leading: CircleAvatar(
+            radius: 17,
+            backgroundColor: accent.withAlpha(40),
+            child: Icon(icon, size: 19, color: accent),
+          ),
+          iconColor: accent,
+          collapsedIconColor: kOlive,
+          title: Text(title,
+              style: const TextStyle(
+                  fontWeight: FontWeight.w600, color: kNavy)),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (answer.isNotEmpty)
+              Text(answer, style: const TextStyle(height: 1.5)),
+            for (var k = 0; k < urls.length; k++) ...[
+              const SizedBox(height: 12),
+              GestureDetector(
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ImageViewer(
+                            urls: urls, initial: k, title: title))),
+                child: Image.network(
+                  urls[k],
+                  loadingBuilder: (c, child, p) => p == null
+                      ? child
+                      : const Padding(
+                          padding: EdgeInsets.all(32),
+                          child: Center(child: CircularProgressIndicator())),
+                  errorBuilder: (_, __, ___) =>
+                      const Text('Görsel yüklenemedi'),
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            const Text('Büyütmek için görsele dokunun',
-                style: TextStyle(fontSize: 12, color: Colors.grey)),
+            ],
+            if (urls.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Büyütmek için görsele dokunun',
+                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+            ],
           ],
-        ],
+        ),
       ),
-    ));
+    );
   }
 }
 
-class ImageViewer extends StatelessWidget {
-  final String url;
+class ImageViewer extends StatefulWidget {
+  final List<String> urls;
+  final int initial;
   final String title;
-  const ImageViewer({super.key, required this.url, required this.title});
+  const ImageViewer(
+      {super.key,
+      required this.urls,
+      required this.initial,
+      required this.title});
+
+  @override
+  State<ImageViewer> createState() => _ImageViewerState();
+}
+
+class _ImageViewerState extends State<ImageViewer> {
+  late final PageController _pc = PageController(initialPage: widget.initial);
+  late int _i = widget.initial;
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final n = widget.urls.length;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(title: Text(title, style: const TextStyle(fontSize: 16))),
-      body: Center(
-        child: InteractiveViewer(
-          minScale: 1,
-          maxScale: 5,
-          child: Image.network(url),
+      appBar: AppBar(
+        title: Text(n > 1 ? '${widget.title}  (${_i + 1}/$n)' : widget.title,
+            style: const TextStyle(fontSize: 16)),
+      ),
+      body: PageView.builder(
+        controller: _pc,
+        itemCount: n,
+        onPageChanged: (v) => setState(() => _i = v),
+        itemBuilder: (_, k) => Center(
+          child: InteractiveViewer(
+            minScale: 1,
+            maxScale: 5,
+            child: Image.network(widget.urls[k]),
+          ),
         ),
       ),
     );
@@ -1056,6 +1177,12 @@ class _ModLoginState extends State<ModLogin> {
   }
 }
 
+class _Pick {
+  final String name;
+  final Uint8List bytes;
+  _Pick(this.name, this.bytes);
+}
+
 class ModPanel extends StatefulWidget {
   final GhApi api;
   final void Function(Map<String, dynamic>) onPublished;
@@ -1074,8 +1201,8 @@ class _ModPanelState extends State<ModPanel> {
   final _titleC = TextEditingController();
   final _bodyC = TextEditingController();
   final _urlC = TextEditingController();
-  String? _pickedName;
-  Uint8List? _pickedBytes;
+  final List<_Pick> _picked = [];
+  int _seq = 0;
   final Map<String, Uint8List> _pending = {};
 
   @override
@@ -1110,15 +1237,50 @@ class _ModPanelState extends State<ModPanel> {
     }
   }
 
+  Future<List<_Pick>> _chooseImages() async {
+    final xs = await ImagePicker()
+        .pickMultiImage(maxWidth: 1600, imageQuality: 85);
+    final out = <_Pick>[];
+    for (final x in xs) {
+      out.add(_Pick(x.name, await x.readAsBytes()));
+    }
+    return out;
+  }
+
   Future<void> _pick() async {
-    final x = await ImagePicker().pickImage(
-        source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
-    if (x == null) return;
-    final b = await x.readAsBytes();
+    final p = await _chooseImages();
+    if (p.isNotEmpty) setState(() => _picked.addAll(p));
+  }
+
+  String _store(_Pick p) {
+    var ext = p.name.split('.').last.toLowerCase();
+    if (!['jpg', 'jpeg', 'png', 'webp'].contains(ext)) ext = 'jpg';
+    final name = 'm${DateTime.now().millisecondsSinceEpoch}_${_seq++}.$ext';
+    _pending['images/$name'] = p.bytes;
+    return 'https://raw.githubusercontent.com/$kGhOwner/$kGhRepo/$kGhBranch/images/$name';
+  }
+
+  Future<void> _addPhotosTo(int i) async {
+    final p = await _chooseImages();
+    if (p.isEmpty) return;
+    final list =
+        List<Map<String, dynamic>>.from(_feed![_section] ?? <dynamic>[]);
+    final item = Map<String, dynamic>.from(list[i]);
+    final urls = imagesOf(item)..addAll(p.map(_store));
+    item['images'] = urls;
+    item['image'] = urls.first;
+    item['_new'] = true;
+    list[i] = item;
     setState(() {
-      _pickedName = x.name;
-      _pickedBytes = b;
+      _feed![_section] = list;
+      _dirty = true;
     });
+  }
+
+  String _subtitleOf(Map<String, dynamic> item) {
+    final n = imagesOf(item).length;
+    final photos = n == 0 ? 'Fotoğraf yok' : '$n fotoğraf';
+    return item['_new'] == true ? 'Yayınlanmayı bekliyor · $photos' : photos;
   }
 
   String _titleOf(Map<String, dynamic> item) =>
@@ -1130,15 +1292,7 @@ class _ModPanelState extends State<ModPanel> {
       _toast('Önce bir başlık yazın');
       return;
     }
-    String img = '';
-    if (_pickedBytes != null) {
-      var ext = (_pickedName ?? 'x.jpg').split('.').last.toLowerCase();
-      if (!['jpg', 'jpeg', 'png', 'webp'].contains(ext)) ext = 'jpg';
-      final name = 'm${DateTime.now().millisecondsSinceEpoch}.$ext';
-      _pending['images/$name'] = _pickedBytes!;
-      img =
-          'https://raw.githubusercontent.com/$kGhOwner/$kGhRepo/$kGhBranch/images/$name';
-    }
+    final urls = _picked.map(_store).toList();
     final body = _bodyC.text.trim();
     final list =
         List<Map<String, dynamic>>.from(_feed![_section] ?? <dynamic>[]);
@@ -1148,12 +1302,19 @@ class _ModPanelState extends State<ModPanel> {
         'date': '',
         'summary': '',
         'content': body,
-        'image': img,
+        'image': urls.isEmpty ? '' : urls.first,
+        'images': urls,
         'url': _urlC.text.trim(),
         '_new': true,
       });
     } else {
-      list.add({'question': title, 'answer': body, 'image': img, '_new': true});
+      list.add({
+        'question': title,
+        'answer': body,
+        'image': urls.isEmpty ? '' : urls.first,
+        'images': urls,
+        '_new': true,
+      });
     }
     setState(() {
       _feed![_section] = list;
@@ -1161,8 +1322,7 @@ class _ModPanelState extends State<ModPanel> {
       _titleC.clear();
       _bodyC.clear();
       _urlC.clear();
-      _pickedName = null;
-      _pickedBytes = null;
+      _picked.clear();
     });
   }
 
@@ -1186,8 +1346,8 @@ class _ModPanelState extends State<ModPanel> {
       ),
     );
     if (ok != true) return;
-    final img = (item['image'] ?? '') as String;
-    _pending.removeWhere((k, _) => img.endsWith(k));
+    final urls = imagesOf(item);
+    _pending.removeWhere((k, _) => urls.any((u) => u.endsWith(k)));
     list.removeAt(i);
     setState(() {
       _feed![_section] = list;
@@ -1333,27 +1493,51 @@ class _ModPanelState extends State<ModPanel> {
                           OutlinedButton.icon(
                             onPressed: _busy ? null : _pick,
                             icon: const Icon(Icons.image),
-                            label: Text(_pickedBytes == null
-                                ? 'Görsel seç'
-                                : 'Görseli değiştir'),
+                            label: Text(_picked.isEmpty
+                                ? 'Görsel seç (birden fazla)'
+                                : 'Görsel ekle'),
                           ),
-                          if (_pickedBytes != null)
-                            IconButton(
-                              tooltip: 'Görseli kaldır',
-                              icon: const Icon(Icons.close),
-                              onPressed: () => setState(() {
-                                _pickedBytes = null;
-                                _pickedName = null;
-                              }),
-                            ),
+                          if (_picked.isNotEmpty)
+                            TextButton(
+                                onPressed: () => setState(_picked.clear),
+                                child: const Text('Temizle')),
                         ]),
-                        if (_pickedBytes != null)
+                        if (_picked.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.memory(_pickedBytes!,
-                                  height: 150, fit: BoxFit.cover),
+                            child: SizedBox(
+                              height: 90,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _picked.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 8),
+                                itemBuilder: (c, i) => Stack(children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Image.memory(_picked[i].bytes,
+                                        width: 90,
+                                        height: 90,
+                                        fit: BoxFit.cover),
+                                  ),
+                                  Positioned(
+                                    top: 2,
+                                    right: 2,
+                                    child: InkWell(
+                                      onTap: () =>
+                                          setState(() => _picked.removeAt(i)),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: const BoxDecoration(
+                                            color: Colors.black54,
+                                            shape: BoxShape.circle),
+                                        child: const Icon(Icons.close,
+                                            size: 16, color: Colors.white),
+                                      ),
+                                    ),
+                                  ),
+                                ]),
+                              ),
                             ),
                           ),
                         const SizedBox(height: 12),
@@ -1390,14 +1574,19 @@ class _ModPanelState extends State<ModPanel> {
                         color: items[i]['_new'] == true ? kGold : kTeal),
                     title: Text(_titleOf(items[i]),
                         maxLines: 2, overflow: TextOverflow.ellipsis),
-                    subtitle: items[i]['_new'] == true
-                        ? const Text('Yayınlanmayı bekliyor')
-                        : null,
-                    trailing: IconButton(
-                      tooltip: 'Sil',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: _busy ? null : () => _delete(i),
-                    ),
+                    subtitle: Text(_subtitleOf(items[i])),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(
+                        tooltip: 'Fotoğraf ekle',
+                        icon: const Icon(Icons.add_photo_alternate_outlined),
+                        onPressed: _busy ? null : () => _addPhotosTo(i),
+                      ),
+                      IconButton(
+                        tooltip: 'Sil',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: _busy ? null : () => _delete(i),
+                      ),
+                    ]),
                   ),
                 ),
               const SizedBox(height: 80),
