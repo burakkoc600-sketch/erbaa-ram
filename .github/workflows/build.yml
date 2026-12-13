@@ -45,7 +45,28 @@ jobs:
           }
           GRADLE
           flutter pub get 2>&1 | tee -a /tmp/build.log
+          python3 - <<'PY'
+          import zlib, struct
+          def png(w, h):
+              raw = b''.join(b'\x00' + b'\x00\x00\x00\x00' * w for _ in range(h))
+              def ch(t, d):
+                  c = struct.pack('>I', len(d)) + t + d
+                  return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+              return (b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+                      + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b''))
+          open('icon_bg.png', 'wb').write(png(256, 256))
+          PY
+          sed -i 's#^\(  adaptive_icon_background:\).*#\1 "icon_bg.png"#' pubspec.yaml
           dart run flutter_launcher_icons 2>&1 | tee -a /tmp/build.log
+          R=android/app/src/main/res
+          if [ -f "$R/mipmap-anydpi-v26/ic_launcher.xml" ]; then
+            cp "$R/mipmap-anydpi-v26/ic_launcher.xml" "$R/mipmap-anydpi-v26/ic_launcher_round.xml"
+            for d in "$R"/mipmap-*; do
+              if [ -f "$d/ic_launcher.png" ]; then cp "$d/ic_launcher.png" "$d/ic_launcher_round.png"; fi
+            done
+            sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"#' $M
+          fi
+          grep -n "Icon" $M || true
           for i in 1 2; do
             if flutter build apk --release 2>&1 | tee -a /tmp/build.log; then break; fi
             echo "Deneme $i basarisiz, tekrar deneniyor"
