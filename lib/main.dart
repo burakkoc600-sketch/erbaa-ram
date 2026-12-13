@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -662,6 +663,15 @@ class _ImageViewerState extends State<ImageViewer> {
   }
 }
 
+double _c01(double v) => v < 0 ? 0.0 : (v > 1 ? 1.0 : v);
+
+class _P {
+  final double tx, ty, sx, sy, delay;
+  final int r, g, b;
+  const _P(this.tx, this.ty, this.sx, this.sy, this.delay, this.r, this.g,
+      this.b);
+}
+
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
   @override
@@ -671,21 +681,61 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 2500))
-    ..forward();
+      vsync: this, duration: const Duration(milliseconds: 4000));
+  List<_P> _ps = const [];
+  bool _gone = false;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2500), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 600),
-        pageBuilder: (_, __, ___) => const HomePage(),
-        transitionsBuilder: (_, a, __, child) =>
-            FadeTransition(opacity: a, child: child),
-      ));
-    });
+    Future.delayed(const Duration(milliseconds: 4500), _go);
+    _prepare();
+  }
+
+  // Logonun piksellerinden parçacıklar üretir
+  Future<void> _prepare() async {
+    try {
+      final codec = await ui.instantiateImageCodec(_logoBytes);
+      final frame = await codec.getNextFrame();
+      final img = frame.image;
+      final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (data != null) {
+        final w = img.width, h = img.height;
+        const step = 8;
+        final rnd = math.Random(7);
+        final list = <_P>[];
+        for (var y = step ~/ 2; y < h; y += step) {
+          for (var x = step ~/ 2; x < w; x += step) {
+            final o = (y * w + x) * 4;
+            if (data.getUint8(o + 3) < 128) continue;
+            final ang = rnd.nextDouble() * 2 * math.pi;
+            final r0 = 0.62 + rnd.nextDouble() * 0.65;
+            list.add(_P(
+                x / w - 0.5,
+                y / h - 0.5,
+                math.cos(ang) * r0,
+                math.sin(ang) * r0,
+                rnd.nextDouble() * 0.5,
+                data.getUint8(o),
+                data.getUint8(o + 1),
+                data.getUint8(o + 2)));
+          }
+        }
+        if (mounted) _ps = list;
+      }
+    } catch (_) {}
+    if (mounted) _c.forward();
+  }
+
+  void _go() {
+    if (_gone || !mounted) return;
+    _gone = true;
+    Navigator.of(context).pushReplacement(PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 600),
+      pageBuilder: (_, __, ___) => const HomePage(),
+      transitionsBuilder: (_, a, __, child) =>
+          FadeTransition(opacity: a, child: child),
+    ));
   }
 
   @override
@@ -696,97 +746,83 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
-    final logoFade = CurvedAnimation(
-        parent: _c, curve: const Interval(0.0, 0.4, curve: Curves.easeOut));
-    final logoScale = Tween<double>(begin: 0.8, end: 1.0).animate(
-        CurvedAnimation(
-            parent: _c,
-            curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack)));
-    final textFade = CurvedAnimation(
-        parent: _c, curve: const Interval(0.35, 0.8, curve: Curves.easeOut));
-    final textSlide = Tween<Offset>(
-            begin: const Offset(0, 0.25), end: Offset.zero)
-        .animate(textFade);
-
     return Scaffold(
-      body: Stack(fit: StackFit.expand, children: [
-        // Ana renk geçişi (logo renklerinden)
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF6C93B3), Color(0xFF3A6285), Color(0xFF103F63)],
-              stops: [0.0, 0.55, 1.0],
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _go,
+        child: Stack(fit: StackFit.expand, children: [
+          // Ana renk geçişi (logo renklerinden)
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF6C93B3),
+                  Color(0xFF3A6285),
+                  Color(0xFF103F63)
+                ],
+                stops: [0.0, 0.55, 1.0],
+              ),
             ),
           ),
-        ),
-        // Sol üstten gelen ışık huzmesi
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment(0.2, 0.2),
-              colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
+          // Sol üstten gelen ışık huzmesi
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment(0.2, 0.2),
+                colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
+              ),
             ),
           ),
-        ),
-        // Altıgen ağ deseni ve yanıp sönen düğümler
-        AnimatedBuilder(
-          animation: _c,
-          builder: (_, __) => CustomPaint(painter: _HexPainter(_c.value)),
-        ),
-        // Alt dalgalar
-        const CustomPaint(painter: _WavePainter()),
-        // Kenarlarda hafif gölge (derinlik)
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment.center,
-              radius: 1.1,
-              colors: [Color(0x00000000), Color(0x55041A2E)],
-              stops: [0.55, 1.0],
+          // Altıgen ağ deseni ve yanıp sönen düğümler
+          AnimatedBuilder(
+            animation: _c,
+            builder: (_, __) => CustomPaint(painter: _HexPainter(_c.value)),
+          ),
+          // Alt dalgalar
+          const CustomPaint(painter: _WavePainter()),
+          // Kenarlarda hafif gölge (derinlik)
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.center,
+                radius: 1.1,
+                colors: [Color(0x00000000), Color(0x55041A2E)],
+                stops: [0.55, 1.0],
+              ),
             ),
           ),
-        ),
-        Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            FadeTransition(
-              opacity: logoFade,
-              child: ScaleTransition(
-                scale: logoScale,
-                child: SizedBox(
-                  width: 300,
-                  height: 260,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      const Positioned(
-                        left: -20,
-                        top: -40,
-                        width: 340,
-                        height: 340,
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(colors: [
-                                Color(0x66FFFFFF),
-                                Color(0x00FFFFFF)
-                              ]),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: AnimatedBuilder(
-                          animation: _c,
-                          builder: (_, __) =>
-                              CustomPaint(painter: _RingPainter(_c.value)),
-                        ),
-                      ),
-                      Container(
+          LayoutBuilder(builder: (context, bc) {
+            final w = bc.maxWidth, h = bc.maxHeight;
+            final ls = math.min(230.0, w * 0.62);
+            final c = Offset(w / 2, h * 0.37);
+            return AnimatedBuilder(
+              animation: _c,
+              builder: (_, __) {
+                final t = _c.value;
+                final logoOp = _c01((t - 0.72) / 0.14);
+                final textOp = _c01((t - 0.80) / 0.17);
+                return Stack(children: [
+                  Positioned.fill(
+                    child: CustomPaint(painter: _IntroPainter(t, _ps, c, ls)),
+                  ),
+                  Positioned(
+                    left: c.dx - ls * 0.6,
+                    top: c.dy - ls * 0.6,
+                    width: ls * 1.2,
+                    height: ls * 1.2,
+                    child: CustomPaint(painter: _RingPainter(t)),
+                  ),
+                  Positioned(
+                    left: c.dx - ls / 2,
+                    top: c.dy - ls / 2,
+                    width: ls,
+                    height: ls,
+                    child: Opacity(
+                      opacity: logoOp,
+                      child: DecoratedBox(
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
                           boxShadow: [
@@ -796,62 +832,174 @@ class _SplashPageState extends State<SplashPage>
                                 offset: Offset(0, 12))
                           ],
                         ),
-                        child: Image.memory(_logoBytes, width: 230, height: 230),
+                        child: Image.memory(_logoBytes, fit: BoxFit.contain),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-            FadeTransition(
-              opacity: textFade,
-              child: SlideTransition(
-                position: textSlide,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('ERBAA\nRAM',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 60,
-                          fontWeight: FontWeight.w900,
-                          height: 1.0,
-                          shadows: [
-                            Shadow(
-                                color: Colors.black26,
-                                blurRadius: 12,
-                                offset: Offset(0, 4))
-                          ])),
-                  const SizedBox(height: 12),
-                  Container(width: 56, height: 2, color: kSand),
-                  const SizedBox(height: 12),
-                  const Text('MOBİL',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontStyle: FontStyle.italic,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 6)),
-                ]),
-              ),
-            ),
-          ]),
-        ),
-        Positioned(
-          left: 24,
-          right: 24,
-          bottom: 28,
-          child: FadeTransition(
-            opacity: textFade,
-            child: const Text('Erbaa Rehberlik ve Araştırma Merkezi',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Colors.white70, fontSize: 12, letterSpacing: 1.2)),
-          ),
-        ),
-      ]),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: c.dy + ls / 2 + 26,
+                    child: Opacity(
+                      opacity: textOp,
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - textOp) * 16),
+                        child: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('ERBAA\nRAM',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 60,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.0,
+                                      shadows: [
+                                        Shadow(
+                                            color: Colors.black26,
+                                            blurRadius: 12,
+                                            offset: Offset(0, 4))
+                                      ])),
+                              SizedBox(height: 12),
+                              SizedBox(
+                                  width: 56,
+                                  height: 2,
+                                  child: ColoredBox(color: kSand)),
+                              SizedBox(height: 12),
+                              Text('MOBİL',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 20,
+                                      fontStyle: FontStyle.italic,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 6)),
+                            ]),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 24,
+                    right: 24,
+                    bottom: 28,
+                    child: Opacity(
+                      opacity: textOp,
+                      child: const Text('Erbaa Rehberlik ve Araştırma Merkezi',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              letterSpacing: 1.2)),
+                    ),
+                  ),
+                ]);
+              },
+            );
+          }),
+        ]),
+      ),
     );
   }
+}
+
+// Damla düşer, dalgalar yayılır, parçacıklar logoyu oluşturur
+class _IntroPainter extends CustomPainter {
+  final double t;
+  final List<_P> ps;
+  final Offset c;
+  final double ls;
+  _IntroPainter(this.t, this.ps, this.c, this.ls);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 1) Damla
+    if (t < 0.25) {
+      final td = _c01(t / 0.22);
+      final y = -40 + (c.dy + 40) * td * td;
+      final h = 22 + 26 * td;
+      final a = t < 0.22 ? 1.0 : _c01(1 - (t - 0.22) / 0.03);
+      const r = 7.0;
+      canvas.drawCircle(
+          Offset(c.dx, y),
+          16,
+          Paint()
+            ..color = Color.fromRGBO(220, 235, 255, 0.35 * a)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
+      final path = Path()
+        ..moveTo(c.dx, y - h)
+        ..cubicTo(
+            c.dx + r * 0.2, y - h * 0.55, c.dx + r, y - r * 0.9, c.dx + r, y)
+        ..arcToPoint(Offset(c.dx - r, y), radius: const Radius.circular(r))
+        ..cubicTo(c.dx - r, y - r * 0.9, c.dx - r * 0.2, y - h * 0.55, c.dx,
+            y - h)
+        ..close();
+      canvas.drawPath(path, Paint()..color = Color.fromRGBO(238, 247, 255, a));
+    }
+
+    // 2) Çarpma parlaması ve halkalar
+    final fu = _c01((t - 0.22) / 0.14);
+    if (t >= 0.22 && fu < 1) {
+      canvas.drawCircle(
+          c,
+          10 + ls * 0.6 * fu,
+          Paint()
+            ..color = Color.fromRGBO(235, 245, 255, 0.35 * (1 - fu))
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
+    }
+    for (var k = 0; k < 3; k++) {
+      final u = (t - (0.22 + k * 0.06)) / 0.32;
+      if (u <= 0 || u >= 1) continue;
+      final e = 1 - math.pow(1 - u, 3).toDouble();
+      final rad = 18 + (ls * 0.95 + k * 26 - 18) * e;
+      canvas.drawCircle(
+          c,
+          rad,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.5 - 2.3 * u
+            ..color = Color.fromRGBO(235, 245, 255, 0.55 * (1 - u)));
+    }
+
+    // 3) Parçacıklar logoya doğru akar
+    final lt = _c01((t - 0.26) / 0.54);
+    final fade = 1 - _c01((t - 0.78) / 0.10);
+    if (lt > 0 && fade > 0 && ps.isNotEmpty) {
+      final sz = ls * 0.017;
+      final paint = Paint();
+      for (final p in ps) {
+        final pt = _c01((lt - p.delay) / (1 - p.delay));
+        final a = _c01(pt * 5) * fade;
+        if (a <= 0.01) continue;
+        final e = pt < 0.5
+            ? 4 * pt * pt * pt
+            : 1 - math.pow(-2 * pt + 2, 3).toDouble() / 2;
+        final vx = p.sx + (p.tx - p.sx) * e;
+        final vy = p.sy + (p.ty - p.sy) * e;
+        final ang = (1 - e) * 1.6;
+        final ca = math.cos(ang), sa = math.sin(ang);
+        paint.color = Color.fromRGBO(p.r, p.g, p.b, a);
+        canvas.drawCircle(
+            Offset(c.dx + (vx * ca - vy * sa) * ls,
+                c.dy + (vx * sa + vy * ca) * ls),
+            sz,
+            paint);
+      }
+    }
+
+    // 4) Logo tamamlanınca parlama
+    final gu = _c01((t - 0.80) / 0.20);
+    if (gu > 0 && gu < 1) {
+      canvas.drawCircle(
+          c,
+          ls * 0.62,
+          Paint()
+            ..color = Color.fromRGBO(255, 255, 255, 0.30 * math.sin(math.pi * gu))
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 26));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _IntroPainter old) =>
+      old.t != t || old.ps != ps || old.c != c || old.ls != ls;
 }
 
 class _RingPainter extends CustomPainter {
@@ -860,16 +1008,18 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final op = _c01((t - 0.80) / 0.15);
+    if (op <= 0) return;
     final c = size.center(Offset.zero);
-    const r = 138.0;
+    final r = size.shortestSide / 2;
     const n = 28;
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
-      ..color = Color.fromRGBO(226, 220, 192, 0.8 * (t * 2).clamp(0.0, 1.0));
+      ..color = Color.fromRGBO(226, 220, 192, 0.8 * op);
     for (var k = 0; k < n; k++) {
-      final start = 2 * math.pi * k / n + t * math.pi * 0.8;
+      final start = 2 * math.pi * k / n + t * math.pi * 3;
       canvas.drawArc(Rect.fromCircle(center: c, radius: r), start,
           2 * math.pi / n * 0.45, false, paint);
     }
