@@ -10,9 +10,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 // İçeriğin okunacağı adresler (sırayla denenir).
 const List<String> kFeedUrls = [
-  'https://raw.githubusercontent.com/burakkoc600-sketch/erbaa-ram/main/feed.json',
-  'https://burakkoc600-sketch.github.io/erbaa-ram/feed.json',
-  'https://cdn.jsdelivr.net/gh/burakkoc600-sketch/erbaa-ram@main/feed.json',
+  'https://raw.githubusercontent.com/erbaaram-cloud/erbaa-ram/main/feed.json',
+  'https://erbaaram-cloud.github.io/erbaa-ram/feed.json',
+  'https://cdn.jsdelivr.net/gh/erbaaram-cloud/erbaa-ram@main/feed.json',
 ];
 
 // RAM logosundan alınan renkler
@@ -82,16 +82,22 @@ Future<Map<String, dynamic>> loadFeed() async {
 }
 
 // Bir içeriğin tüm görsel adresleri (eski tek 'image' alanı da desteklenir)
+// Depo taşınsa bile eski görsel adresleri çalışsın diye, bu depoya ait
+// raw.githubusercontent.com adreslerini güncel sahip/depo adına çevirir.
+String _fixUrl(String u) => u.replaceFirstMapped(
+    RegExp(r'^https://raw\.githubusercontent\.com/[^/]+/[^/]+/'),
+    (m) => 'https://raw.githubusercontent.com/$kGhOwner/$kGhRepo/');
+
 List<String> imagesOf(Map<String, dynamic> item) {
   final out = <String>[];
   final l = item['images'];
   if (l is List) {
     for (final e in l) {
-      if (e is String && e.isNotEmpty) out.add(e);
+      if (e is String && e.isNotEmpty) out.add(_fixUrl(e));
     }
   }
   final one = item['image'];
-  if (out.isEmpty && one is String && one.isNotEmpty) out.add(one);
+  if (out.isEmpty && one is String && one.isNotEmpty) out.add(_fixUrl(one));
   return out;
 }
 
@@ -1151,7 +1157,7 @@ class _FaqList extends StatelessWidget {
 }
 
 // ---------------- Moderatör (yönetici) bölümü ----------------
-const String kGhOwner = 'burakkoc600-sketch';
+const String kGhOwner = 'erbaaram-cloud';
 const String kGhRepo = 'erbaa-ram';
 const String kGhBranch = 'main';
 const String kTokenKey = 'mod_token';
