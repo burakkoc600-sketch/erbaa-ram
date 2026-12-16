@@ -10,9 +10,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 // İçeriğin okunacağı adresler (sırayla denenir).
 const List<String> kFeedUrls = [
-  'https://raw.githubusercontent.com/erbaaram-cloud/erbaa-ram/main/feed.json',
-  'https://erbaaram-cloud.github.io/erbaa-ram/feed.json',
-  'https://cdn.jsdelivr.net/gh/erbaaram-cloud/erbaa-ram@main/feed.json',
+  'https://raw.githubusercontent.com/erbaaram-cloud/erbaa-ram-icerik/main/feed.json',
+  'https://erbaaram-cloud.github.io/erbaa-ram-icerik/feed.json',
+  'https://cdn.jsdelivr.net/gh/erbaaram-cloud/erbaa-ram-icerik@main/feed.json',
 ];
 
 // RAM logosundan alınan renkler
@@ -1158,7 +1158,7 @@ class _FaqList extends StatelessWidget {
 
 // ---------------- Moderatör (yönetici) bölümü ----------------
 const String kGhOwner = 'erbaaram-cloud';
-const String kGhRepo = 'erbaa-ram';
+const String kGhRepo = 'erbaa-ram-icerik'; // yalnızca içerik (feed.json + images)
 const String kGhBranch = 'main';
 const String kTokenKey = 'mod_token';
 
